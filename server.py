@@ -28,6 +28,7 @@ import tools.radarr  # noqa: F401,E402
 import tools.prowlarr  # noqa: F401,E402
 import tools.bazarr  # noqa: F401,E402
 import tools.jellyseerr  # noqa: F401,E402
+import tools.jellyfin  # noqa: F401,E402
 
 
 # --- ASGI app with bearer auth ----------------------------------------------

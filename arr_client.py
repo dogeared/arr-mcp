@@ -74,6 +74,18 @@ class Arr:
             r.raise_for_status()
             return r.json() if r.content else {}
 
+    async def patch_form(self, path: str, data: dict, timeout: Optional[float] = None) -> Any:
+        """PATCH a FORM-encoded body (application/x-www-form-urlencoded) with the
+        API-key header and NO JSON content-type. Bazarr's subtitle-action endpoint
+        (PATCH /subtitles — sync, translate, …) expects form data, not JSON.
+        ffsubsync runs can be slow, so this allows a longer timeout."""
+        async with httpx.AsyncClient(timeout=timeout or DEFAULT_TIMEOUT) as c:
+            r = await c.request(
+                "PATCH", self._url(path), headers={self.key_header: self.key}, data=data
+            )
+            r.raise_for_status()
+            return r.json() if r.content else {}
+
     async def delete(
         self, path: str, json: Optional[dict] = None, params: Optional[dict] = None
     ) -> int:

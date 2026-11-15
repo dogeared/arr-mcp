@@ -34,6 +34,9 @@ RADARR = _client("RADARR_URL", "RADARR_API_KEY", "api/v3", name="Radarr")
 PROWLARR = _client("PROWLARR_URL", "PROWLARR_API_KEY", "api/v1", name="Prowlarr")
 JELLYSEERR = _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1", name="Jellyseerr")
 BAZARR = _client("BAZARR_URL", "BAZARR_API_KEY", "api", key_header="X-API-KEY", name="Bazarr")
+# Jellyfin has no /api/vX prefix (endpoints live at the server root) and uses the
+# X-Emby-Token auth header instead of X-Api-Key.
+JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-Token", name="Jellyfin")
 
 # --- Endpoint auth ----------------------------------------------------------
 # Bearer token required on the MCP HTTP endpoint. If empty, auth is disabled
@@ -50,4 +53,5 @@ ALL_SERVICES = {
     "prowlarr": PROWLARR,
     "jellyseerr": JELLYSEERR,
     "bazarr": BAZARR,
+    "jellyfin": JELLYFIN,
 }
