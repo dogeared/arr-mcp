@@ -24,18 +24,25 @@ class Arr:
         api_prefix: str = "api/v3",
         key_header: str = "X-Api-Key",
         name: str = "service",
+        health_path: str = "system/status",
+        key_format: str = "{}",
     ) -> None:
         self.base = base_url.rstrip("/")
-        self.key = api_key
+        # Header value carrying the key; Jellyfin wraps it as `MediaBrowser Token="..."`.
+        self.key = key_format.format(api_key)
         self.api_prefix = api_prefix.strip("/")
         self.key_header = key_header
         self.name = name
+        self.health_path = health_path
 
     def _headers(self) -> dict[str, str]:
         return {self.key_header: self.key, "Content-Type": "application/json"}
 
     def _url(self, path: str) -> str:
-        return f"{self.base}/{self.api_prefix}/{path.lstrip('/')}"
+        # Jellyfin has no API prefix; skip it rather than emitting `base//path`,
+        # which Jellyfin answers with a 404.
+        prefix = f"/{self.api_prefix}" if self.api_prefix else ""
+        return f"{self.base}{prefix}/{path.lstrip('/')}"
 
     async def get(self, path: str, params: Optional[dict] = None) -> Any:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as c:
@@ -101,9 +108,9 @@ class Arr:
             return r.status_code
 
     async def ping(self) -> bool:
-        """Cheap reachability check via the service's system status endpoint."""
+        """Cheap reachability check via the service's status endpoint."""
         try:
-            await self.get("system/status")
+            await self.get(self.health_path)
             return True
         except Exception:
             return False
