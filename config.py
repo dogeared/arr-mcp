@@ -18,12 +18,14 @@ def _client(
     api_prefix: str = "api/v3",
     key_header: str = "X-Api-Key",
     name: str = "",
+    status_path: str = "system/status",
 ) -> Optional[Arr]:
     url = os.getenv(url_var, "").strip()
     key = os.getenv(key_var, "").strip()
     if not url or not key:
         return None
-    return Arr(url, key, api_prefix=api_prefix, key_header=key_header, name=name or url_var)
+    return Arr(url, key, api_prefix=api_prefix, key_header=key_header, name=name or url_var,
+               status_path=status_path)
 
 
 # --- Services ---------------------------------------------------------------
@@ -32,11 +34,13 @@ def _client(
 SONARR = _client("SONARR_URL", "SONARR_API_KEY", "api/v3", name="Sonarr")
 RADARR = _client("RADARR_URL", "RADARR_API_KEY", "api/v3", name="Radarr")
 PROWLARR = _client("PROWLARR_URL", "PROWLARR_API_KEY", "api/v1", name="Prowlarr")
-JELLYSEERR = _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1", name="Jellyseerr")
+JELLYSEERR = _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1", name="Jellyseerr",
+                     status_path="status")
 BAZARR = _client("BAZARR_URL", "BAZARR_API_KEY", "api", key_header="X-API-KEY", name="Bazarr")
 # Jellyfin has no /api/vX prefix (endpoints live at the server root) and uses the
 # X-Emby-Token auth header instead of X-Api-Key.
-JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-Token", name="Jellyfin")
+JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-Token", name="Jellyfin",
+                   status_path="System/Info")
 
 # --- Endpoint auth ----------------------------------------------------------
 # Bearer token required on the MCP HTTP endpoint. If empty, auth is disabled

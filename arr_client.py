@@ -24,12 +24,16 @@ class Arr:
         api_prefix: str = "api/v3",
         key_header: str = "X-Api-Key",
         name: str = "service",
+        status_path: str = "system/status",
     ) -> None:
         self.base = base_url.rstrip("/")
         self.key = api_key
         self.api_prefix = api_prefix.strip("/")
         self.key_header = key_header
         self.name = name
+        # Endpoint used by ping(). The *arrs and Bazarr use system/status;
+        # Jellyseerr uses status and Jellyfin uses System/Info.
+        self.status_path = status_path
 
     def _headers(self) -> dict[str, str]:
         return {self.key_header: self.key, "Content-Type": "application/json"}
@@ -106,7 +110,7 @@ class Arr:
     async def ping(self) -> bool:
         """Cheap reachability check via the service's system status endpoint."""
         try:
-            await self.get("system/status")
+            await self.get(self.status_path)
             return True
         except Exception:
             return False
