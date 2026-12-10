@@ -1,92 +1,418 @@
 # arr-mcp
 
-A small [Model Context Protocol](https://modelcontextprotocol.io) server that puts
-the *arr media stack (Sonarr, Radarr, Prowlarr, Jellyseerr, Bazarr) behind clean,
-typed tools. An MCP client such as Claude calls those tools directly over each
-app's REST API — no browser, no screen-scraping, no VPN into the LAN.
+[![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdogeared%2Farr-mcp%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue)](CHANGELOG.md)
+[![Latest release](https://img.shields.io/github/v/release/dogeared/arr-mcp?sort=semver&label=release)](https://github.com/dogeared/arr-mcp/releases)
+[![CI](https://github.com/dogeared/arr-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/dogeared/arr-mcp/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/github/license/dogeared/arr-mcp)](LICENSE)
 
-The server holds the API keys itself; the client never sees them. It runs on any
-Docker host on your LAN and can be reached from the cloud over an authenticated
-tunnel (e.g. Cloudflare Tunnel), so it works whether you're home or on your phone.
+A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that puts
+a self-hosted media stack behind clean, typed tools:
+**Sonarr**, **Radarr**, **Prowlarr**, **Bazarr**, **Jellyseerr** and **Jellyfin**.
 
-## Why this exists
+An MCP client such as Claude calls those tools directly against each app's REST
+API, so there's no browser automation, no screen-scraping and no VPN into your
+LAN. The server holds every API key itself; the client only ever sees tool
+results.
 
-Driving the media stack through a browser extension means session/2FA friction,
-VPNs and screen-scraping. This server removes the browser from the loop entirely
-and replaces UI scraping with fast, structured API calls.
-
-## Tools
-
-| Area | Tools |
-|------|-------|
-| Overview | `stack_health` |
-| Sonarr | `sonarr_health`, `sonarr_series`, `sonarr_series_detail`, `sonarr_missing_episodes`, `sonarr_search_episodes`*, `sonarr_search_season`*, `sonarr_queue`, `sonarr_blocklist_clear`*, `sonarr_lookup` |
-| Radarr | `radarr_health`, `radarr_movies`, `radarr_search_movies`*, `radarr_queue` |
-| Prowlarr | `prowlarr_health`, `prowlarr_indexers` |
-| Jellyseerr | `jellyseerr_requests` |
-| Bazarr | `bazarr_status` |
-
-`*` = write action (triggers a search, or clears a series' blocklist). Everything
-else is read-only. There are deliberately **no delete/remove or config-mutation
-tools** — that keeps the blast radius small. Add more later as needed.
-
-## Setup
-
-```bash
-cp config.example.env .env
-# edit .env: real API keys (Settings > General > Security > API Key in each app)
-# and a strong MCP_AUTH_TOKEN:  python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-
-docker compose up -d --build
+```
+ MCP client (Claude, Claude Code, …)
+        │  HTTPS  +  Authorization: Bearer <MCP_AUTH_TOKEN>
+        ▼
+ ┌──────────────┐   X-Api-Key / X-Emby-Token   ┌──────────────────────────┐
+ │   arr-mcp    │ ───────────────────────────▶ │ Sonarr  Radarr  Prowlarr │
+ │ (Docker, LAN)│                              │ Bazarr  Jellyseerr       │
+ └──────────────┘                              │ Jellyfin                 │
+                                               └──────────────────────────┘
 ```
 
-Quick local check (should return a 400/406 about a missing MCP session — that
-means it's *up* and your token was accepted; a 401 means the token is wrong):
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Connecting an MCP client](#connecting-an-mcp-client)
+- [Exposing it outside your LAN](#exposing-it-outside-your-lan)
+- [Tool reference](#tool-reference)
+- [Example prompts](#example-prompts)
+- [Security model](#security-model)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
+- [Versioning and releases](#versioning-and-releases)
+- [License](#license)
+
+## Features
+
+- **73 tools** covering day-to-day media management: health checks, library
+  browsing, missing episodes, searches, interactive release picking, queue
+  cleanup, adding/editing/removing series and movies, indexer management,
+  subtitle search/download/sync, request approval, Jellyfin transcode
+  inspection and artwork repair.
+- **Guarded writes.** Anything that deletes, grabs, adds, edits, downloads or
+  refreshes defaults to `confirm=False` and returns a *preview* of exactly what
+  would happen. The client has to call again with `confirm=True` to act.
+- **Every service is optional.** Configure only the apps you run; the others'
+  tools return a clear "not configured" error.
+- **Streamable HTTP transport** (what remote MCP connectors use) with a
+  required bearer token, compared in constant time.
+- **Small and dependency-light**: `mcp`, `httpx` and `uvicorn`. Runs as a
+  non-root user in a slim Python container.
+
+## Requirements
+
+- Docker with Compose v2 (recommended), **or** Python 3.11+.
+- Network access from the container to each service you configure.
+- An API key for each service (see [Finding API keys](#finding-api-keys)).
+- App APIs used: Sonarr and Radarr API v3, Prowlarr and Jellyseerr API v1,
+  Bazarr's `/api`, and Jellyfin's root REST API. Current releases of each app
+  expose these.
+
+## Quick start
+
+```bash
+git clone https://github.com/dogeared/arr-mcp.git
+cd arr-mcp
+cp config.example.env .env
+
+# Generate a bearer token and paste it into .env as MCP_AUTH_TOKEN
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+
+# Fill in each service's URL and API key in .env, then:
+docker compose up -d --build
+docker logs arr-mcp          # "arr-mcp 1.0.0 listening on 0.0.0.0:8787"
+```
+
+Check it's up and your token works:
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" \
-  -H "Authorization: Bearer <your MCP_AUTH_TOKEN>" \
-  http://localhost:8787/mcp
+  -H "Authorization: Bearer $YOUR_TOKEN" http://localhost:8787/mcp
 ```
 
-### Run without Docker (for development)
+`400` or `406` (a complaint about a missing MCP session) means the server is up
+and the token was accepted. `401` means the token is wrong or missing.
+
+### Running without Docker
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 set -a; source .env; set +a
 python server.py
 ```
 
-## Exposing it to Claude
+## Configuration
 
-The MCP endpoint is `https://<your-hostname>/mcp`.
+All configuration is through environment variables, normally kept in `.env`
+(git-ignored and docker-ignored). `config.example.env` is a commented template.
 
-1. **Tunnel it.** Either uncomment the `cloudflared` service in
-   `docker-compose.yml` and give it its own tunnel, or add a hostname to a
-   tunnel you already run pointing at `http://arr-mcp:8787` (or
-   `http://localhost:8787` from the host). Put **Cloudflare Access** in front of
-   the hostname, or rely on the bearer token — ideally both.
-2. **Add it as a custom connector in Claude.** Settings → Connectors → Add custom
-   connector → URL `https://<your-hostname>/mcp`. Provide the bearer token as the
-   `Authorization: Bearer <token>` header. Claude will then list the tools above.
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `MCP_AUTH_TOKEN` | **yes** | – | Bearer token clients must send. The server refuses to start without it. |
+| `MCP_ALLOW_UNAUTHENTICATED` | no | `false` | Local development only: allow an empty `MCP_AUTH_TOKEN`. Never use this on a reachable host. |
+| `HOST` | no | `0.0.0.0` | Interface to bind inside the container. |
+| `PORT` | no | `8787` | Port to listen on. |
+| `SONARR_URL` / `SONARR_API_KEY` | no | – | Sonarr base URL (e.g. `http://sonarr:8989`) and API key. |
+| `RADARR_URL` / `RADARR_API_KEY` | no | – | Radarr base URL and API key. |
+| `PROWLARR_URL` / `PROWLARR_API_KEY` | no | – | Prowlarr base URL and API key. |
+| `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
+| `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
+| `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
 
-## Security notes
+A service is enabled only when **both** its URL and key are set. URLs are
+whatever the *container* can reach: a LAN IP or hostname, a Docker service name
+on a shared network, or `host.docker.internal` for something running on the
+Docker host itself (the compose file maps that name for you). Don't include an
+`/api` suffix; the server adds the right prefix per app.
 
-- The bearer token (`MCP_AUTH_TOKEN`) is required: with it empty the server
-  refuses to start. `MCP_ALLOW_UNAUTHENTICATED=true` overrides that for local
-  development only. Tokens are compared in constant time.
-- The compose file publishes port 8787 on all host interfaces. Change it to
-  `127.0.0.1:8787:8787` if a tunnel on the same host is the only way in.
-- API keys live only in `.env` (git-ignored, docker-ignored). Rotate them in each
-  app if they ever leak.
-- Scope is intentionally read-heavy. Before adding destructive tools (delete
-  series, remove from queue, edit settings), decide whether the convenience is
-  worth the risk on an internet-reachable endpoint.
+### Finding API keys
 
-## Files
+| App | Where |
+|---|---|
+| Sonarr, Radarr, Prowlarr | Settings → General → Security → API Key |
+| Bazarr | Settings → General → Security → API Key |
+| Jellyseerr | Settings → General → API Key |
+| Jellyfin | Dashboard → API Keys → **+** (create one named e.g. `arr-mcp`) |
 
-- `server.py` — the MCP server and all tools (streamable-HTTP transport + bearer auth)
-- `arr_client.py` — thin async REST client shared by every service
-- `config.py` — builds a client per service from env vars (missing = disabled)
-- `Dockerfile` / `docker-compose.yml` — container + optional tunnel
-- `config.example.env` — copy to `.env`
+## Connecting an MCP client
+
+The MCP endpoint is `http(s)://<host>:<port>/mcp` and every request must carry
+`Authorization: Bearer <MCP_AUTH_TOKEN>`.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http arr-mcp https://arr-mcp.example.com/mcp \
+  --header "Authorization: Bearer $YOUR_TOKEN"
+```
+
+**Claude (web, desktop and mobile)**: Settings → Connectors → *Add custom
+connector*, with the `/mcp` URL. The endpoint must be reachable from the
+internet over HTTPS, so see [the next section](#exposing-it-outside-your-lan),
+and supply the bearer token as the `Authorization` header.
+
+**Other clients**: anything that speaks MCP's streamable HTTP transport and can
+send a custom header works the same way.
+
+## Exposing it outside your LAN
+
+Cloud-hosted clients need an HTTPS URL. A Cloudflare Tunnel is the simplest
+option and needs no open ports on your router:
+
+1. In the Cloudflare Zero Trust dashboard, create a tunnel and copy its token.
+2. Either uncomment the `cloudflared` service in `docker-compose.yml` and put the
+   token in `.env` as `CLOUDFLARE_TUNNEL_TOKEN`, or add a public hostname to a
+   tunnel you already run.
+3. Map the hostname (e.g. `arr-mcp.example.com`) to `http://arr-mcp:8787`
+   (same compose network) or `http://localhost:8787` (tunnel on the host).
+4. Optionally put **Cloudflare Access** in front of the hostname as a second
+   layer on top of the bearer token.
+
+The compose file publishes port 8787 on all host interfaces so other
+containers can reach it. If a tunnel on the same host is the only way in, change
+the mapping to `"127.0.0.1:8787:8787"`.
+
+## Tool reference
+
+**Kind** is one of:
+
+- **read**: never changes anything.
+- **write**: changes state immediately (triggers a search, toggles monitoring,
+  creates a tag, enables/disables an indexer, clears one series' blocklist).
+  None of these delete data.
+- **guarded write**: with the default `confirm=False` it changes **nothing** and
+  returns a preview. Call it again with `confirm=True` to act.
+
+`?` marks an optional parameter. Full parameter docs are in each tool's
+description, which your MCP client shows to the model.
+
+#### Overview
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `stack_health` | none | read | Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+
+#### Sonarr (TV)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `sonarr_health` | none | read | Sonarr's own health-check warnings/errors (indexers, download clients, disk space, etc.). Empty list means Sonarr reports itself healthy. |
+| `sonarr_series` | `query`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
+| `sonarr_series_detail` | `series_id` | read | Full detail for one series, plus a per-season have/total breakdown. |
+| `sonarr_missing_episodes` | `series_id` | read | Monitored, already-aired episodes for a series that have no file yet — i.e. the gaps. Returns season/episode/title/airDate. |
+| `sonarr_search_episodes` | `episode_ids` | write | Trigger an indexer search for specific episodes by episodeId (get IDs from sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match. |
+| `sonarr_search_season` | `series_id`, `season_number` | write | Trigger a full-season search (prefers season packs) for one season. WRITE ACTION: may grab a season pack and queue downloads. |
+| `sonarr_queue` | `only_stuck`? | read | Current Sonarr download queue (brief). `only_stuck=True` returns just the failed/warning items — useful for spotting imports that need attention. |
+| `sonarr_blocklist_clear` | `series_id` | write | Clear ALL blocklist entries for one series so previously-failed releases can be re-grabbed.  Scoped to the given series only. |
+| `sonarr_lookup` | `term` | read | Search for a series to add (TVDB lookup by name). Read-only; does not add. |
+| `sonarr_episode_files` | `series_id`, `season`? | read | Per-episode file inventory for a series . Optionally one `season`. |
+| `sonarr_delete_episode_files` | `episode_file_ids`, `confirm`? | guarded write | Delete specific episode FILES by episodeFileId (from sonarr_episode_files). |
+| `sonarr_monitor_episodes` | `episode_ids`, `monitored` | write | (Un)monitor specific episodes by episode id (`epId` from sonarr_episode_files). |
+| `sonarr_quality_profiles` | none | read | List Sonarr quality profiles  as [{id, name}]. Use the id when adding or editing a series. |
+| `sonarr_root_folders` | none | read | List Sonarr root folders  as [{id, path, freeSpace}]. Use a path when adding a series. |
+| `sonarr_tags` | none | read | List Sonarr tags  as [{id, label}]. |
+| `sonarr_add_tag` | `label` | write | Create a new Sonarr tag.  Returns the created {id, label}. |
+| `sonarr_edit_series` | `series_id`, `monitored`?, `quality_profile_id`?, `series_type`?, `new_path`?, `confirm`? | guarded write | Edit series-level settings (monitored on/off, quality profile, series type, or move/rename the series folder). |
+| `sonarr_add_series` | `tvdb_id`, `quality_profile_id`, `root_folder_path`, `monitored`?, `season_folder`?, `search_for_missing`?, `confirm`? | guarded write | Add a new series to Sonarr by TVDB id. |
+| `sonarr_delete_series` | `series_id`, `delete_files`?, `confirm`? | guarded write | Remove a series from Sonarr, optionally deleting its files. |
+| `sonarr_monitor_season` | `series_id`, `season_number`, `monitored` | write | (Un)monitor a whole SEASON of a series. |
+| `sonarr_interactive_search` | `episode_id`, `limit`? | read | Interactive/manual release search for one episode . |
+| `sonarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from sonarr_interactive_search. |
+| `sonarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Sonarr download queue by queue id. |
+| `sonarr_history` | `series_id`?, `limit`? | read | Recent Sonarr history (grabs, imports, deletions). |
+| `sonarr_release_profiles` | none | read | List Sonarr release profiles . Release profiles hold must-contain (`required`) and must-not-contain (`ignored`) term lists. |
+| `sonarr_add_release_profile` | `must_not_contain`?, `must_contain`?, `name`?, `tag_ids`?, `confirm`? | guarded write | Create a Sonarr release profile (must-contain / must-not-contain terms). |
+
+#### Radarr (movies)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `radarr_health` | none | read | Radarr health-check warnings/errors. Empty list means healthy. |
+| `radarr_movies` | `query`?, `missing_only`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
+| `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
+| `radarr_queue` | `only_stuck`? | read | Current Radarr download queue (brief). `only_stuck=True` filters to failed/warning items. |
+| `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. |
+| `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
+| `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
+| `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
+| `radarr_root_folders` | none | read | List Radarr root folders  as [{id, path, freeSpace}]. |
+| `radarr_tags` | none | read | List Radarr tags  as [{id, label}]. |
+| `radarr_add_tag` | `label` | write | Create a new Radarr tag.  Returns the created {id, label}. |
+| `radarr_movie_detail` | `movie_id` | read | Full detail for one movie : title, year, monitored, hasFile, path, current quality and on-disk size. |
+| `radarr_edit_movie` | `movie_id`, `monitored`?, `quality_profile_id`?, `confirm`? | guarded write | Edit movie-level settings (monitored on/off, quality profile). |
+| `radarr_add_movie` | `tmdb_id`, `quality_profile_id`, `root_folder_path`, `monitored`?, `search_for_movie`?, `confirm`? | guarded write | Add a new movie to Radarr by TMDB id. |
+| `radarr_delete_movie` | `movie_id`, `delete_files`?, `confirm`? | guarded write | Remove a movie from Radarr, optionally deleting its file. |
+| `radarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Radarr download queue by queue id. |
+| `radarr_history` | `movie_id`?, `limit`? | read | Recent Radarr history (grabs, imports, deletions). |
+| `radarr_custom_formats` | `apply_dv_avoidance`?, `dv_score`?, `confirm`? | guarded write | List Radarr custom formats, or set up Dolby Vision avoidance. |
+
+#### Prowlarr (indexers)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `prowlarr_health` | none | read | Prowlarr health-check warnings/errors. Empty list means healthy. |
+| `prowlarr_indexers` | none | read | List configured indexers with their enabled state. |
+| `prowlarr_test_indexers` | none | read | Test every configured indexer and report which pass vs fail. |
+| `prowlarr_set_indexer` | `indexer_id`, `enable` | write | Enable or disable ONE indexer by id (ids from prowlarr_indexers). |
+| `prowlarr_indexer_detail` | `indexer_id` | read | Full detail for one indexer : id, name, enable, protocol, priority, and a brief view of its configured fields (name -> value). |
+| `prowlarr_search` | `query`, `limit`? | read | Search across all enabled indexers via Prowlarr . |
+| `prowlarr_delete_indexer` | `indexer_id`, `confirm`? | guarded write | Delete an indexer from Prowlarr by id. |
+
+#### Bazarr (subtitles)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `bazarr_status` | none | read | Bazarr system status (reachability + version). |
+| `bazarr_wanted_series` | `limit`? | read | List episodes with wanted (missing) subtitles . |
+| `bazarr_wanted_movies` | `limit`? | read | List movies with wanted (missing) subtitles . |
+| `bazarr_movie_subtitle_search` | `radarr_id` | read | Search providers for available subtitles for a movie . |
+| `bazarr_episode_subtitle_search` | `sonarr_episode_id` | read | Search providers for available subtitles for an episode . |
+| `bazarr_download_movie_subtitle` | `radarr_id`, `language`, `hi`, `forced`, `provider`, `subtitle`, `original_format`, `confirm`? | guarded write | Download a SPECIFIC movie subtitle chosen from bazarr_movie_subtitle_search. |
+| `bazarr_download_episode_subtitle` | `sonarr_episode_id`, `language`, `hi`, `forced`, `provider`, `subtitle`, `original_format`, `confirm`? | guarded write | Download a SPECIFIC episode subtitle chosen from bazarr_episode_subtitle_search. |
+| `bazarr_sync_episode_subtitle` | `sonarr_episode_id`, `language`?, `hi`?, `forced`?, `reference`?, `max_offset_seconds`?, `confirm`? | guarded write | Re-sync an EXISTING episode subtitle to the audio via Bazarr's ffsubsync. |
+| `bazarr_sync_movie_subtitle` | `radarr_id`, `language`?, `hi`?, `forced`?, `reference`?, `max_offset_seconds`?, `confirm`? | guarded write | Re-sync an EXISTING movie subtitle to the audio via Bazarr's ffsubsync. |
+
+#### Jellyseerr (requests)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `jellyseerr_requests` | `filter`?, `take`? | read | Recent media requests. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_request_detail` | `request_id` | read | Full detail for one media request . |
+| `jellyseerr_update_request` | `request_id`, `action`, `confirm`? | guarded write | Approve or decline a media request. |
+| `jellyseerr_media_search` | `query`, `limit`? | read | Search Jellyseerr for media . |
+| `jellyseerr_issues` | `limit`? | read | List reported issues in Jellyseerr . |
+| `jellyseerr_delete_request` | `request_id`, `confirm`? | guarded write | Delete a media request from Jellyseerr. |
+
+#### Jellyfin (media server)
+
+| Tool | Parameters | Kind | What it does |
+|---|---|---|---|
+| `jellyfin_encoding_config` | none | read | Jellyfin transcoding/encoding configuration . |
+| `jellyfin_sessions` | none | read | Active Jellyfin playback sessions . |
+| `jellyfin_pgs_scan` | `item_type`?, `only_missing_text`?, `limit`? | read | Inventory library items that carry image-based PGS subtitles . |
+| `jellyfin_missing_images` | `item_type`?, `image_type`?, `limit`? | read | Find library items missing artwork — the usual cause of a blank tile . |
+| `jellyfin_refresh_item` | `item_id`?, `series_name`?, `replace_images`?, `replace_metadata`?, `action`?, `season`?, `image_url`?, `provider`?, `limit`?, `confirm`? | guarded write | Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters. |
+| `jellyfin_refresh_missing` | `item_type`?, `image_type`?, `replace_images`?, `max_items`?, `confirm`? | guarded write | Find every item missing the requested artwork and refresh them in bulk. |
+
+### Guarded-write flow
+
+```text
+> radarr_delete_movie(movie_id=42, delete_files=true)
+{ "action": "preview", "title": "Some Film (2001)", "path": "/movies/Some Film (2001)",
+  "hasFile": true, "deleteFiles": true,
+  "note": "Nothing deleted. Re-call with confirm=True to remove this movie." }
+
+> radarr_delete_movie(movie_id=42, delete_files=true, confirm=true)
+{ "action": "deleted", ... }
+```
+
+Good MCP clients show you the preview and ask before making the second call.
+
+## Example prompts
+
+- "Is everything in the stack healthy?"
+- "What episodes of *Show Name* are missing? Search for them."
+- "Anything stuck in the Sonarr or Radarr queue? Why?"
+- "Find a 1080p WEB-DL release for *Movie* under 8 GB and grab it."
+- "Which Prowlarr indexers are failing, and why?"
+- "Approve all pending Jellyseerr requests from this week."
+- "Is anyone transcoding on Jellyfin right now? Why isn't it direct playing?"
+- "Season 3 of *Show* has the wrong poster. Show me the options."
+- "Set up Radarr to avoid Dolby Vision releases."
+
+## Security model
+
+- **Authentication.** A single bearer token protects the endpoint. Use a long
+  random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
+  anyone with the token gets every tool.
+- **Fail closed.** With `MCP_AUTH_TOKEN` empty the server exits at startup, and
+  the middleware rejects every request even if launched another way.
+  `MCP_ALLOW_UNAUTHENTICATED=true` is the explicit escape hatch for local
+  development.
+- **Secrets stay server-side.** API keys live only in `.env`. They are never
+  returned by a tool.
+- **Blast radius.** Destructive and state-changing tools are guarded by
+  `confirm`. The token still grants the ability to delete media files (with
+  `delete_files=true`), so treat it like an admin credential.
+- **Transport.** The server speaks plain HTTP. Put TLS in front of it (a tunnel
+  or reverse proxy) for anything beyond your LAN.
+- **Least privilege.** Each *arr API key is all-or-nothing in those apps. If
+  that's too much, don't configure the service.
+
+Found a vulnerability? Please open a
+[GitHub security advisory](https://github.com/dogeared/arr-mcp/security/advisories/new)
+rather than a public issue.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Container exits with `MCP_AUTH_TOKEN is empty` | Set the token in `.env` (see Quick start). |
+| Client gets `401 Unauthorized` | Token mismatch, or the header isn't `Authorization: Bearer <token>`. |
+| `stack_health` shows a service `DOWN` | The container can't reach that URL, or the key is wrong. Test with `docker exec arr-mcp python -c "import httpx;print(httpx.get('<URL>').status_code)"`. |
+| `stack_health` shows `not_configured` | Its URL or API key is empty in `.env`; restart after editing. |
+| Jellyfin calls 404 | `JELLYFIN_URL` must be the server root (no `/web`), e.g. `http://jellyfin:8096`. |
+| Service on the Docker host unreachable | Use `http://host.docker.internal:<port>` as its URL. |
+| Changes to `.env` ignored | Run `docker compose up -d` again; env is read at startup. |
+
+## Development
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest                       # whole suite, no network needed
+pytest --cov=. --cov-report=term-missing
+```
+
+Tests use [respx](https://lundberg.github.io/respx/) to fake every HTTP call,
+so they never touch a real server. CI runs them on Python 3.11, 3.12 and 3.13,
+checks the changelog has an entry for the current version, and builds the
+Docker image.
+
+### Project layout
+
+```
+server.py          MCP app: imports tool modules, wraps the app in bearer auth
+mcp_instance.py    the shared FastMCP instance tools register on
+config.py          builds one client per service from env vars (missing = disabled)
+arr_client.py      thin async REST client shared by every service
+version.py         reads the version from pyproject.toml
+tools/common.py    shared helpers + stack_health
+tools/<service>.py one module per service
+tests/             pytest suite (respx-mocked HTTP)
+```
+
+### Adding a tool
+
+1. Add an `async def` decorated with `@mcp.tool()` to the right `tools/*.py`
+   module. Its docstring becomes the tool description the model reads, so say
+   what it does, what it returns and whether it writes.
+2. If it changes or deletes anything non-trivial, give it `confirm: bool = False`
+   and return a preview unless `confirm` is true. `tests/test_registry.py`
+   enforces this for tool names containing delete/remove/grab/edit/add/download/
+   sync/refresh.
+3. Add tests under `tests/` and a line under `## [Unreleased]` in
+   `CHANGELOG.md`.
+
+## Versioning and releases
+
+The project follows [Semantic Versioning](https://semver.org). The version lives
+in one place, `[project].version` in `pyproject.toml`; the server reports it in
+its startup log and in `stack_health` (`arr_mcp_version`). See
+[CHANGELOG.md](CHANGELOG.md) for what counts as major, minor and patch.
+
+To cut a release:
+
+1. Bump `version` in `pyproject.toml` and move the `[Unreleased]` notes in
+   `CHANGELOG.md` under a new `## [x.y.z] - YYYY-MM-DD` heading. Merge that.
+2. Tag the merge commit and push the tag:
+   ```bash
+   git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+   ```
+3. The **Release** workflow checks the tag matches `pyproject.toml`, runs the
+   tests and publishes a GitHub Release using that version's changelog section.
+
+## License
+
+[MIT](LICENSE)

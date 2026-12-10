@@ -20,6 +20,7 @@ from __future__ import annotations
 import hmac
 
 import config
+from version import __version__
 
 from mcp_instance import mcp
 
@@ -103,4 +104,5 @@ if __name__ == "__main__":
             "WARNING: MCP_ALLOW_UNAUTHENTICATED=true and MCP_AUTH_TOKEN is empty — "
             "the endpoint is UNAUTHENTICATED. Never expose it beyond localhost."
         )
+    print(f"arr-mcp {__version__} listening on {config.HOST}:{config.PORT}")
     uvicorn.run(app, host=config.HOST, port=config.PORT)

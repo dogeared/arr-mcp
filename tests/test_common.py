@@ -1,0 +1,60 @@
+import httpx
+
+import config
+from tools.common import _brief_release, _brief_series, _is_stuck, _require, stack_health
+from version import __version__
+
+import pytest
+
+
+def test_require_raises_when_unconfigured():
+    with pytest.raises(ValueError, match="Sonarr is not configured"):
+        _require(None, "Sonarr")
+
+
+def test_brief_series():
+    s = {"id": 3, "title": "Show", "year": 2020, "monitored": True, "status": "continuing",
+         "statistics": {"episodeFileCount": 5, "episodeCount": 10, "percentOfEpisodes": 50.0}}
+    assert _brief_series(s) == {"id": 3, "title": "Show", "year": 2020, "monitored": True,
+                                "status": "continuing", "have": 5, "total": 10,
+                                "percentOfEpisodes": 50.0}
+
+
+def test_brief_series_tolerates_missing_statistics():
+    assert _brief_series({"id": 1, "statistics": None})["have"] is None
+
+
+@pytest.mark.parametrize("item,stuck", [
+    ({"status": "failed"}, True),
+    ({"status": "warning"}, True),
+    ({"trackedDownloadStatus": "error"}, True),
+    ({"status": "downloading", "trackedDownloadStatus": "ok"}, False),
+])
+def test_is_stuck(item, stuck):
+    assert _is_stuck(item) is stuck
+
+
+def test_brief_release_converts_size_and_truncates_rejections():
+    r = {"title": "R", "size": 3 * 1024 ** 3, "quality": {"quality": {"name": "WEBDL-1080p", "resolution": 1080}},
+         "rejected": 1, "rejections": ["a", "b", "c", "d"], "guid": "g", "indexerId": 7}
+    b = _brief_release(r)
+    assert b["sizeGB"] == 3.0
+    assert b["quality"] == "WEBDL-1080p"
+    assert b["rejected"] is True
+    assert b["rejections"] == ["a", "b", "c"]
+
+
+async def test_stack_health_reports_each_service(mock_http, monkeypatch):
+    monkeypatch.setattr(config, "ALL_SERVICES", {
+        "sonarr": config.SONARR, "radarr": config.RADARR, "bazarr": None,
+    })
+    mock_http.get("http://sonarr.test/api/v3/system/status").respond(json={})
+    mock_http.get("http://radarr.test/api/v3/system/status").mock(side_effect=httpx.ConnectError("x"))
+    assert await stack_health() == {
+        "arr_mcp_version": __version__, "sonarr": "up", "radarr": "DOWN", "bazarr": "not_configured",
+    }
+
+
+def test_version_is_semver():
+    import re
+    assert re.fullmatch(r"\d+\.\d+\.\d+(?:[-+].+)?", __version__)
