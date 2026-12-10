@@ -35,7 +35,10 @@ class Arr:
         return {self.key_header: self.key, "Content-Type": "application/json"}
 
     def _url(self, path: str) -> str:
-        return f"{self.base}/{self.api_prefix}/{path.lstrip('/')}"
+        # api_prefix is "" for Jellyfin (endpoints at server root); guard against
+        # emitting a double slash (base//path), which Jellyfin 404s on.
+        prefix = f"/{self.api_prefix}" if self.api_prefix else ""
+        return f"{self.base}{prefix}/{path.lstrip('/')}"
 
     async def get(self, path: str, params: Optional[dict] = None) -> Any:
         async with httpx.AsyncClient(timeout=DEFAULT_TIMEOUT) as c:

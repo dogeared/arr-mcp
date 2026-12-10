@@ -275,14 +275,20 @@ async def sonarr_edit_series(
     monitored: Optional[bool] = None,
     quality_profile_id: Optional[int] = None,
     series_type: Optional[str] = None,
+    new_path: Optional[str] = None,
     confirm: bool = False,
 ) -> dict:
-    """Edit series-level settings (monitored on/off, quality profile, series type).
+    """Edit series-level settings (monitored on/off, quality profile, series type,
+    or move/rename the series folder).
 
     GUARDED WRITE. Only the provided fields change; omitted fields are left as-is.
-    With confirm=False (default) changes NOTHING — returns a before/after preview.
-    Re-call with confirm=True to apply via PUT series/{id}. `series_type` is one of
-    standard, daily, anime.
+    With confirm=False (default) changes NOTHING - returns a before/after preview.
+    Re-call with confirm=True to apply via PUT series/{id}.
+
+    `series_type` is one of standard, daily, anime. `new_path` renames/moves the
+    series folder: the files are physically moved to new_path (PUT ...?moveFiles=true),
+    which on the same volume is an instant in-place rename. Use this to fix bad folder
+    names (e.g. a doubled year) so Jellyfin can parse title+year and match the show.
     """
     client = _require(config.SONARR, "Sonarr")
     s = await client.get(f"series/{series_id}")
@@ -293,6 +299,9 @@ async def sonarr_edit_series(
         changes["qualityProfileId"] = {"from": s.get("qualityProfileId"), "to": quality_profile_id}
     if series_type is not None and series_type != s.get("seriesType"):
         changes["seriesType"] = {"from": s.get("seriesType"), "to": series_type}
+    move = new_path is not None and new_path != s.get("path")
+    if move:
+        changes["path"] = {"from": s.get("path"), "to": new_path, "moveFiles": True}
     preview = {
         "seriesId": series_id,
         "title": s.get("title"),
@@ -308,7 +317,10 @@ async def sonarr_edit_series(
         s["qualityProfileId"] = quality_profile_id
     if series_type is not None:
         s["seriesType"] = series_type
-    updated = await client.put(f"series/{series_id}", json=s)
+    if new_path is not None:
+        s["path"] = new_path
+    put_path = f"series/{series_id}?moveFiles=true" if move else f"series/{series_id}"
+    updated = await client.put(put_path, json=s)
     body = updated if isinstance(updated, dict) and updated else s
     return {
         "action": "updated",
@@ -317,6 +329,7 @@ async def sonarr_edit_series(
         "monitored": body.get("monitored"),
         "qualityProfileId": body.get("qualityProfileId"),
         "seriesType": body.get("seriesType"),
+        "path": body.get("path"),
     }
 
 

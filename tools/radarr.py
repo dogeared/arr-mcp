@@ -431,7 +431,82 @@ async def radarr_history(movie_id: Optional[int] = None, limit: int = 30) -> dic
 
 
 @mcp.tool()
-async def radarr_custom_formats() -> list[dict]:
-    """List Radarr custom formats (READ-ONLY). Radarr uses custom formats (not
-    release profiles) to score/prefer or reject releases."""
-    return await _require(config.RADARR, "Radarr").get("customformat")
+async def radarr_custom_formats(
+    apply_dv_avoidance: bool = False,
+    dv_score: int = -10000,
+    confirm: bool = False,
+) -> Any:
+    """List Radarr custom formats, or set up Dolby Vision avoidance.
+
+    Default (apply_dv_avoidance=False): READ-ONLY list of custom formats.
+
+    apply_dv_avoidance=True: idempotently create a "Dolby Vision" custom format
+    (matching dv/dovi/dolby vision in the release title) if one doesn't exist,
+    then set it to `dv_score` (default -10000) across every quality profile. A
+    deeply negative score makes Radarr reject Dolby Vision releases, so the stack
+    stops preferring or auto-upgrading to DV remuxes (which can show a green/pink
+    tint on non-DV playback). GUARDED WRITE: confirm=False returns a plan and
+    changes nothing; confirm=True creates the format and updates the profiles.
+    """
+    client = _require(config.RADARR, "Radarr")
+    if not apply_dv_avoidance:
+        return await client.get("customformat")
+
+    cfs = await client.get("customformat")
+    existing = next((c for c in cfs if str(c.get("name", "")).lower() == "dolby vision"), None)
+    dv_spec = {
+        "name": "Dolby Vision",
+        "includeCustomFormatWhenRenaming": False,
+        "specifications": [
+            {
+                "name": "Dolby Vision",
+                "implementation": "ReleaseTitleSpecification",
+                "negate": False,
+                "required": True,
+                "fields": [{"name": "value", "value": r"\b(dv|dovi|dolby[ ._-]?vision)\b"}],
+            }
+        ],
+    }
+    profiles = await client.get("qualityprofile")
+    cf_id = existing.get("id") if existing else None
+    plan = []
+    for p in profiles:
+        items = p.get("formatItems", []) or []
+        cur = next((it for it in items if it.get("format") == cf_id), None) if cf_id else None
+        frm = cur.get("score") if cur else None
+        if frm != dv_score:
+            plan.append({"profile": p.get("name"), "from": frm, "to": dv_score})
+
+    if not confirm:
+        return {
+            "action": "preview",
+            "customFormat": "Dolby Vision" if existing else "Dolby Vision (will be created)",
+            "regex": dv_spec["specifications"][0]["fields"][0]["value"],
+            "score": dv_score,
+            "profileChanges": plan,
+            "note": "Nothing changed. Re-call with confirm=True to apply.",
+        }
+
+    created = False
+    if not existing:
+        existing = await client.post("customformat", json=dv_spec)
+        cf_id = existing.get("id")
+        created = True
+    updated = []
+    for p in profiles:
+        items = p.get("formatItems", []) or []
+        cur = next((it for it in items if it.get("format") == cf_id), None)
+        if cur is None:
+            items.append({"format": cf_id, "name": "Dolby Vision", "score": dv_score})
+        else:
+            cur["score"] = dv_score
+        p["formatItems"] = items
+        await client.put(f"qualityprofile/{p['id']}", json=p)
+        updated.append(p.get("name"))
+    return {
+        "action": "applied",
+        "customFormat": "Dolby Vision",
+        "created": created,
+        "score": dv_score,
+        "profilesUpdated": updated,
+    }
