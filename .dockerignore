@@ -6,3 +6,9 @@ __pycache__/
 .venv/
 .git/
 README.md
+tests/
+.github/
+.pytest_cache/
+.coverage
+requirements-dev.txt
+CHANGELOG.md

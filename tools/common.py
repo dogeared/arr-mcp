@@ -10,6 +10,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
+from version import __version__
 
 
 # --- helpers ----------------------------------------------------------------
@@ -82,8 +83,9 @@ def _brief_release(r: dict) -> dict:
 @mcp.tool()
 async def stack_health() -> dict:
     """Ping every configured service and report which are up. Cheap and safe;
-    use this first to confirm the stack is reachable before other calls."""
-    out = {}
+    use this first to confirm the stack is reachable before other calls.
+    Also reports this server's own version under `arr_mcp_version`."""
+    out: dict = {"arr_mcp_version": __version__}
     for name, client in config.ALL_SERVICES.items():
         if client is None:
             out[name] = "not_configured"
