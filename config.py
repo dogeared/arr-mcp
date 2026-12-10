@@ -12,6 +12,13 @@ from typing import Optional
 from arr_client import Arr
 
 
+def _bool(name: str, default: bool = False) -> bool:
+    v = os.getenv(name)
+    if v is None or v.strip() == "":
+        return default
+    return v.strip().lower() in ("1", "true", "yes", "on")
+
+
 def _client(
     url_var: str,
     key_var: str,
@@ -47,6 +54,9 @@ JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-To
 # (only acceptable when the server is bound to localhost / a private network
 # with no tunnel in front — never expose it publicly without a token).
 MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN", "").strip()
+# Escape hatch for local development ONLY: serve with no bearer token. Without
+# this, an empty MCP_AUTH_TOKEN makes the server refuse to start (fail closed).
+MCP_ALLOW_UNAUTHENTICATED = _bool("MCP_ALLOW_UNAUTHENTICATED", False)
 
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8787"))

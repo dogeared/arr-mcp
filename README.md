@@ -5,17 +5,15 @@ the *arr media stack (Sonarr, Radarr, Prowlarr, Jellyseerr, Bazarr) behind clean
 typed tools. An MCP client such as Claude calls those tools directly over each
 app's REST API — no browser, no screen-scraping, no VPN into the LAN.
 
-The server holds the API keys itself; the client never sees them. It runs on the
-`.104` docker host and is reached from the cloud over an authenticated Cloudflare
-Tunnel, so it works whether you're home or driving Claude from your phone.
+The server holds the API keys itself; the client never sees them. It runs on any
+Docker host on your LAN and can be reached from the cloud over an authenticated
+tunnel (e.g. Cloudflare Tunnel), so it works whether you're home or on your phone.
 
 ## Why this exists
 
-Everything Claude previously did on the media stack went through a browser
-extension on the Mac — which brought connection-identity churn ("which browser?"),
-session/2FA friction, and the VPN + remote-control dance. This server removes the
-browser and the Mac from the loop entirely, and replaces UI scraping with fast,
-structured API calls.
+Driving the media stack through a browser extension means session/2FA friction,
+VPNs and screen-scraping. This server removes the browser from the loop entirely
+and replaces UI scraping with fast, structured API calls.
 
 ## Tools
 
@@ -64,8 +62,8 @@ python server.py
 The MCP endpoint is `https://<your-hostname>/mcp`.
 
 1. **Tunnel it.** Either uncomment the `cloudflared` service in
-   `docker-compose.yml` and give it its own tunnel, or add a hostname to your
-   existing Jellyfin tunnel pointing at `http://arr-mcp:8787` (or
+   `docker-compose.yml` and give it its own tunnel, or add a hostname to a
+   tunnel you already run pointing at `http://arr-mcp:8787` (or
    `http://localhost:8787` from the host). Put **Cloudflare Access** in front of
    the hostname, or rely on the bearer token — ideally both.
 2. **Add it as a custom connector in Claude.** Settings → Connectors → Add custom
@@ -74,11 +72,11 @@ The MCP endpoint is `https://<your-hostname>/mcp`.
 
 ## Security notes
 
-- The bearer token (`MCP_AUTH_TOKEN`) is required before the endpoint is ever
-  reachable from the internet. With it empty the server prints a warning and
-  serves unauthenticated — only acceptable bound to localhost.
-- The container binds to `127.0.0.1:8787` by default so nothing is exposed except
-  through the tunnel you choose.
+- The bearer token (`MCP_AUTH_TOKEN`) is required: with it empty the server
+  refuses to start. `MCP_ALLOW_UNAUTHENTICATED=true` overrides that for local
+  development only. Tokens are compared in constant time.
+- The compose file publishes port 8787 on all host interfaces. Change it to
+  `127.0.0.1:8787:8787` if a tunnel on the same host is the only way in.
 - API keys live only in `.env` (git-ignored, docker-ignored). Rotate them in each
   app if they ever leak.
 - Scope is intentionally read-heavy. Before adding destructive tools (delete

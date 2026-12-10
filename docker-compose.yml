@@ -1,5 +1,5 @@
-# arr-mcp — run on the .104 docker host (same box as Sonarr/Prowlarr/Jellyseerr).
-# The container reaches the other services over the LAN via their IPs in .env.
+# arr-mcp — run on any Docker host that can reach your *arr services.
+# The container reaches each service via the URLs in .env.
 #
 #   1. cp config.example.env .env  &&  edit .env  (real API keys + a strong MCP_AUTH_TOKEN)
 #   2. docker compose up -d --build
@@ -26,7 +26,7 @@ services:
       - "8787:8787"
 
   # --- Optional: dedicated Cloudflare Tunnel for this MCP endpoint ------------
-  # Skip this if you'd rather add a hostname to your EXISTING Jellyfin tunnel.
+  # Skip this if you'd rather add a hostname to a tunnel you already run.
   # To use it: create a tunnel in the Cloudflare Zero Trust dashboard, copy its
   # token, put it in .env as CLOUDFLARE_TUNNEL_TOKEN, and map a public hostname
   # (e.g. arr-mcp.yourdomain) -> http://arr-mcp:8787 in the tunnel's config.

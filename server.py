@@ -17,6 +17,8 @@ In Docker:     see Dockerfile / docker-compose.yml
 """
 from __future__ import annotations
 
+import hmac
+
 import config
 
 from mcp_instance import mcp
@@ -33,43 +35,72 @@ import tools.jellyfin  # noqa: F401,E402
 
 # --- ASGI app with bearer auth ----------------------------------------------
 class _BearerAuth:
-    """Minimal ASGI middleware: require `Authorization: Bearer <token>` on every
-    HTTP request. Pure-ASGI (not BaseHTTPMiddleware) so it doesn't interfere with
-    the streamable-HTTP / SSE responses."""
+    """Minimal pure-ASGI middleware: require `Authorization: Bearer <token>` on
+    every HTTP request (pure ASGI so it doesn't interfere with streamable-HTTP /
+    SSE responses).
 
-    def __init__(self, app, token: str) -> None:
+    Fails CLOSED: with no token configured every request gets a 401, unless
+    `allow_unauthenticated` is set explicitly (MCP_ALLOW_UNAUTHENTICATED=true).
+    The token comparison is constant-time.
+    """
+
+    def __init__(self, app, token: str, allow_unauthenticated: bool = False) -> None:
         self.app = app
-        self.token = token
+        self.expected = f"Bearer {token}".encode() if token else None
+        self.allow_unauthenticated = allow_unauthenticated
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not self.token:
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        if self.expected is None:
+            if self.allow_unauthenticated:
+                await self.app(scope, receive, send)
+                return
+            await self._reject(send)
+            return
         headers = dict(scope.get("headers") or [])
-        auth = headers.get(b"authorization", b"").decode()
-        if auth != f"Bearer {self.token}":
-            await send(
-                {
-                    "type": "http.response.start",
-                    "status": 401,
-                    "headers": [(b"content-type", b"text/plain")],
-                }
-            )
-            await send({"type": "http.response.body", "body": b"Unauthorized"})
+        auth = headers.get(b"authorization", b"")
+        if not hmac.compare_digest(auth, self.expected):
+            await self._reject(send)
             return
         await self.app(scope, receive, send)
 
+    @staticmethod
+    async def _reject(send) -> None:
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 401,
+                "headers": [
+                    (b"content-type", b"text/plain"),
+                    (b"www-authenticate", b"Bearer"),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": b"Unauthorized"})
 
-app = _BearerAuth(mcp.streamable_http_app(), config.MCP_AUTH_TOKEN)
+
+app = _BearerAuth(
+    mcp.streamable_http_app(), config.MCP_AUTH_TOKEN, config.MCP_ALLOW_UNAUTHENTICATED
+)
 
 
 if __name__ == "__main__":
+    import sys
+
     import uvicorn
 
     if not config.MCP_AUTH_TOKEN:
+        if not config.MCP_ALLOW_UNAUTHENTICATED:
+            sys.exit(
+                "ERROR: MCP_AUTH_TOKEN is empty. Set a long random token, e.g.\n"
+                "  python3 -c \"import secrets; print(secrets.token_urlsafe(48))\"\n"
+                "or, ONLY for local development on a trusted machine, set "
+                "MCP_ALLOW_UNAUTHENTICATED=true."
+            )
         print(
-            "WARNING: MCP_AUTH_TOKEN is empty — the endpoint is UNAUTHENTICATED. "
-            "Only run this bound to localhost / a private network, never behind a "
-            "public tunnel without a token."
+            "WARNING: MCP_ALLOW_UNAUTHENTICATED=true and MCP_AUTH_TOKEN is empty — "
+            "the endpoint is UNAUTHENTICATED. Never expose it beyond localhost."
         )
     uvicorn.run(app, host=config.HOST, port=config.PORT)
