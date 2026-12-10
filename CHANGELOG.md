@@ -17,6 +17,13 @@ All notable changes to this project are documented here. The format follows
 - Test coverage badge in the README. CI computes coverage (excluding `tests/`)
   on every push to `main` and publishes it as a shields.io endpoint JSON on the
   `badges` branch.
+- Test suite expanded from 69 to 156 tests; coverage of the server code
+  (excluding `tests/`) goes from 49% to 98%.
+
+### Fixed
+- Queue, history and Bazarr "wanted" tools crashed when the API returned a bare
+  list instead of a paged `{"records"/"data": [...]}` envelope. They now accept
+  both.
 
 ## [6.0.0] - 2026-12-10
 

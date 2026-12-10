@@ -15,7 +15,7 @@ import httpx
 from mcp_instance import mcp
 
 import config
-from tools.common import _require
+from tools.common import _records, _require
 
 
 def _bstr(x: bool) -> str:
@@ -45,7 +45,7 @@ async def bazarr_wanted_series(limit: int = 100) -> dict:
     """
     client = _require(config.BAZARR, "Bazarr")
     data = await client.get("episodes/wanted", params={"start": 0, "length": limit})
-    rows = data.get("data", data if isinstance(data, list) else [])
+    rows = _records(data, "data")
     out = []
     for r in rows:
         out.append(
@@ -71,7 +71,7 @@ async def bazarr_wanted_movies(limit: int = 100) -> dict:
     """
     client = _require(config.BAZARR, "Bazarr")
     data = await client.get("movies/wanted", params={"start": 0, "length": limit})
-    rows = data.get("data", data if isinstance(data, list) else [])
+    rows = _records(data, "data")
     out = []
     for r in rows:
         out.append(
@@ -219,7 +219,7 @@ async def _find_subtitle_path(
         if extra_params:
             params.update(extra_params)
         data = await client.get(endpoint, params=params)
-        rows = data.get("data", data if isinstance(data, list) else [])
+        rows = _records(data, "data")
         for row in rows:
             for s in (row.get("subtitles") or []):
                 if (

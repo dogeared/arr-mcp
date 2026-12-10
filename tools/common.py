@@ -22,6 +22,14 @@ def _require(client, label: str):
     return client
 
 
+def _records(data, key: str = "records") -> list:
+    """Rows from a list endpoint, whether it returns a bare list or a paged
+    envelope like {"records": [...]} (Bazarr uses {"data": [...]})."""
+    if isinstance(data, dict):
+        return data.get(key) or []
+    return data or []
+
+
 def _brief_series(s: dict) -> dict:
     st = s.get("statistics", {}) or {}
     return {

@@ -58,3 +58,11 @@ async def test_stack_health_reports_each_service(mock_http, monkeypatch):
 def test_version_is_semver():
     import re
     assert re.fullmatch(r"\d+\.\d+\.\d+(?:[-+].+)?", __version__)
+
+
+@pytest.mark.parametrize("data,rows", [
+    ({"records": [1, 2]}, [1, 2]), ({"records": None}, []), ([3], [3]), (None, []), ({}, []),
+])
+def test_records_handles_list_and_envelope(data, rows):
+    from tools.common import _records
+    assert _records(data) == rows
