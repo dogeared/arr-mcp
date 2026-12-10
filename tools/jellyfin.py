@@ -9,6 +9,7 @@ image-based PGS (which force a transcode and need an external SRT first).
 from __future__ import annotations
 
 import asyncio
+import urllib.parse
 from typing import Any, Optional
 
 from mcp_instance import mcp
@@ -230,7 +231,6 @@ async def _iter_items(client, include_types: str, page: int = 500, safety_cap: i
                 "Recursive": "true",
                 "IncludeItemTypes": include_types,
                 "IsVirtualItem": "false",
-                "Filters": "IsNotFolder",
                 "Fields": "ProductionYear,Path",
                 "EnableImageTypes": "Primary,Backdrop,Thumb",
                 "StartIndex": start,
@@ -330,36 +330,138 @@ async def jellyfin_missing_images(
 
 @mcp.tool()
 async def jellyfin_refresh_item(
-    item_id: str,
+    item_id: Optional[str] = None,
+    series_name: Optional[str] = None,
     replace_images: bool = False,
     replace_metadata: bool = False,
+    action: str = "refresh",
+    season: Optional[int] = None,
+    image_url: Optional[str] = None,
+    provider: Optional[str] = None,
+    limit: int = 12,
     confirm: bool = False,
 ) -> dict:
-    """Queue a metadata + image refresh for ONE Jellyfin item. GUARDED WRITE.
+    """Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters.
 
-    Tells Jellyfin to re-pull from its providers (TMDB etc.). replace_images=False
-    (default) downloads only MISSING art and keeps existing images; True overwrites
-    all images. replace_metadata overwrites text metadata too (default False).
-    confirm=False previews; confirm=True sends it. Refresh runs async on Jellyfin's
-    side - art appears a few seconds later.
+    Identify the show by `item_id` or `series_name` (looks a Series up by name).
+
+    action="refresh" (default): queue a metadata + image refresh. replace_images=True
+      overwrites ALL images (else only missing); replace_metadata=True overwrites text
+      too. Refreshing a series cascades to its seasons/episodes. GUARDED (confirm=True).
+    action="list_seasons": list the series' seasons (number, id, whether each has a poster).
+    action="list_posters": with `season`, list candidate Primary posters for that season
+      from Jellyfin's providers — each with an index, provider, language, rating, pixel
+      size and preview URL. Optional `provider` filter ("TheMovieDb"/"TheTVDB"); `limit`
+      caps results.
+    action="set_poster": with `season` + `image_url`, download that exact image and set it
+      as the season's poster. GUARDED (confirm=True). Use it to fix mismatched season art.
     """
     client = _require(config.JELLYFIN, "Jellyfin")
-    plan = {
-        "item_id": item_id,
-        "replace_images": replace_images,
-        "replace_metadata": replace_metadata,
-    }
+
+    if action in ("list_seasons", "list_posters", "set_poster"):
+        s = await _find_series(client, series_name) if series_name else None
+        if not s and item_id:
+            s = {"id": item_id, "name": series_name or item_id}
+        if not s:
+            return {"action": "error", "detail": f"No Series matching {series_name!r}."}
+        series_id = s["id"]
+        data = await client.get(
+            "Items", params={"ParentId": series_id, "IncludeItemTypes": "Season"}
+        )
+        items = (data or {}).get("Items", []) if isinstance(data, dict) else (data or [])
+        seasons = [
+            {
+                "season": it.get("IndexNumber"),
+                "id": it.get("Id"),
+                "name": it.get("Name"),
+                "hasPrimary": bool((it.get("ImageTags") or {}).get("Primary")),
+            }
+            for it in items
+        ]
+        seasons.sort(key=lambda x: (x["season"] is None, x["season"] if x["season"] is not None else 0))
+
+        if action == "list_seasons":
+            return {"series": s, "seasons": seasons}
+
+        target = next((se for se in seasons if se["season"] == season), None)
+        if not target:
+            return {"action": "error", "detail": f"Season {season} not found.", "seasons": seasons}
+        season_id = target["id"]
+
+        if action == "list_posters":
+            params = {"type": "Primary", "limit": 50}
+            if provider:
+                params["providerName"] = provider
+            ri = await client.get(f"Items/{season_id}/RemoteImages", params=params)
+            imgs = (ri or {}).get("Images", []) if isinstance(ri, dict) else []
+            out = [
+                {
+                    "i": i,
+                    "provider": im.get("ProviderName"),
+                    "lang": im.get("Language"),
+                    "rating": im.get("CommunityRating"),
+                    "w": im.get("Width"),
+                    "h": im.get("Height"),
+                    "url": im.get("Url"),
+                }
+                for i, im in enumerate(imgs[:limit])
+            ]
+            return {"series": s, "season": season, "season_id": season_id,
+                    "candidate_count": len(imgs), "candidates": out}
+
+        if not image_url:
+            return {"action": "error", "detail": "set_poster needs image_url."}
+        plan = {"series": s["name"], "season": season, "season_id": season_id, "image_url": image_url}
+        if not confirm:
+            return {"action": "preview", "note": "Re-call with confirm=True to set this poster.", "params": plan}
+        path = (
+            f"Items/{season_id}/RemoteImages/Download"
+            f"?type=Primary&imageUrl={urllib.parse.quote(image_url, safe='')}"
+        )
+        try:
+            await client.post_raw(path)
+        except Exception as e:  # noqa: BLE001
+            return {"action": "error", "detail": str(e), "params": plan}
+        return {"action": "set", "params": plan}
+
+    matched = None
+    if not item_id:
+        if not series_name:
+            return {"action": "error", "detail": "Provide item_id or series_name."}
+        matched = await _find_series(client, series_name)
+        if not matched:
+            return {"action": "error", "detail": f"No Series matching {series_name!r} found in Jellyfin."}
+        item_id = matched["id"]
+    plan = {"item_id": item_id, "matched_series": matched,
+            "replace_images": replace_images, "replace_metadata": replace_metadata}
     if not confirm:
-        return {
-            "action": "preview",
-            "note": "Nothing sent. Re-call with confirm=True to queue the refresh.",
-            "params": plan,
-        }
+        return {"action": "preview", "note": "Nothing sent. Re-call with confirm=True to queue the refresh.", "params": plan}
     try:
         await _refresh_item(client, item_id, replace_images, replace_metadata)
     except Exception as e:  # noqa: BLE001
         return {"action": "error", "detail": str(e), "params": plan}
     return {"action": "queued", "params": plan}
+
+
+async def _find_series(client, name: str):
+    """Resolve a Series name to its Jellyfin {id,name,year} (exact match preferred)."""
+    data = await client.get(
+        "Items",
+        params={
+            "Recursive": "true",
+            "IncludeItemTypes": "Series",
+            "searchTerm": name,
+            "Fields": "ProductionYear",
+            "Limit": 50,
+        },
+    )
+    items = (data or {}).get("Items", []) if isinstance(data, dict) else (data or [])
+    if not items:
+        return None
+    key = name.strip().lower()
+    exact = [it for it in items if (it.get("Name") or "").strip().lower() == key]
+    pick = (exact or items)[0]
+    return {"id": pick.get("Id"), "name": pick.get("Name"), "year": pick.get("ProductionYear")}
 
 
 @mcp.tool()
@@ -403,3 +505,4 @@ async def jellyfin_refresh_missing(
         "remaining": max(0, len(targets) - max_items),
         "errors": errors,
     }
+
