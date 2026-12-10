@@ -3,6 +3,7 @@
 [![Version](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdogeared%2Farr-mcp%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue)](CHANGELOG.md)
 [![Latest release](https://img.shields.io/github/v/release/dogeared/arr-mcp?sort=semver&label=release)](https://github.com/dogeared/arr-mcp/releases)
 [![CI](https://github.com/dogeared/arr-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/dogeared/arr-mcp/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdogeared%2Farr-mcp%2Fbadges%2Fcoverage.json)](https://github.com/dogeared/arr-mcp/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/github/license/dogeared/arr-mcp)](LICENSE)
 
@@ -80,7 +81,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 
 # Fill in each service's URL and API key in .env, then:
 docker compose up -d --build
-docker logs arr-mcp          # "arr-mcp 6.0.0 listening on 0.0.0.0:8787"
+docker logs arr-mcp          # "arr-mcp 6.1.0 listening on 0.0.0.0:8787"
 ```
 
 Check it's up and your token works:
@@ -362,7 +363,7 @@ rather than a public issue.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest                       # whole suite, no network needed
-pytest --cov=. --cov-report=term-missing
+pytest --cov                 # with coverage (tests/ excluded)
 ```
 
 Tests use [respx](https://lundberg.github.io/respx/) to fake every HTTP call,

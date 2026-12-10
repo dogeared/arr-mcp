@@ -24,7 +24,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: pytest --cov=. --cov-report=term-missing
+      - run: pytest --cov --cov-report=term-missing
 
   version:
     name: Version and changelog agree
@@ -46,3 +46,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t local/test .
+
+  coverage-badge:
+    # Publishes the coverage percentage as a shields.io endpoint JSON on the
+    # orphan `badges` branch. Runs only for pushes to main; PRs just report it.
+    name: Coverage badge
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest --cov --cov-report=json:coverage.json
+      - name: Write badge JSON
+        run: |
+          python - <<'EOF'
+          import json
+          pct = json.load(open("coverage.json"))["totals"]["percent_covered"]
+          color = ("brightgreen" if pct >= 90 else "green" if pct >= 80 else
+                   "yellowgreen" if pct >= 70 else "yellow" if pct >= 60 else
+                   "orange" if pct >= 50 else "red")
+          badge = {"schemaVersion": 1, "label": "coverage",
+                   "message": f"{pct:.0f}%", "color": color}
+          json.dump(badge, open("/tmp/coverage-badge.json", "w"))
+          print(badge)
+          EOF
+      - name: Push to badges branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin badges:badges 2>/dev/null && git switch badges || git switch --orphan badges
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/coverage-badge.json coverage.json
+          git add coverage.json
+          git diff --cached --quiet && { echo "Badge unchanged"; exit 0; }
+          git commit -m "Update coverage badge for ${GITHUB_SHA::7}"
+          git push origin badges
