@@ -11,6 +11,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.1.0] - 2026-12-10
+
+### Added
+- Test coverage badge in the README. CI computes coverage (excluding `tests/`)
+  on every push to `main` and publishes it as a shields.io endpoint JSON on the
+  `badges` branch.
+- Test suite expanded from 69 to 156 tests; coverage of the server code
+  (excluding `tests/`) goes from 49% to 98%.
+
+### Fixed
+- Queue, history and Bazarr "wanted" tools crashed when the API returned a bare
+  list instead of a paged `{"records"/"data": [...]}` envelope. They now accept
+  both.
+
 ## [6.0.0] - 2026-12-10
 
 First release with a version recorded in the code, a changelog and automated
@@ -69,7 +83,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.0.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.1.0...HEAD
+[6.1.0]: https://github.com/dogeared/arr-mcp/compare/v6.0.0...v6.1.0
 [6.0.0]: https://github.com/dogeared/arr-mcp/compare/v5.0.0...v6.0.0
 [5.0.0]: https://github.com/dogeared/arr-mcp/compare/v4.0.2...v5.0.0
 [4.0.2]: https://github.com/dogeared/arr-mcp/compare/v4.0.1...v4.0.2

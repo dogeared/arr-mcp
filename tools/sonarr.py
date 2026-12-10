@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _brief_queue_item, _brief_release, _brief_series, _is_stuck, _require
+from tools.common import _records, _brief_queue_item, _brief_release, _brief_series, _is_stuck, _require
 
 
 # ============================================================================
@@ -111,7 +111,7 @@ async def sonarr_queue(only_stuck: bool = False) -> dict:
     data = await _require(config.SONARR, "Sonarr").get(
         "queue", params={"pageSize": 250, "includeSeries": "true"}
     )
-    records = data.get("records", data if isinstance(data, list) else [])
+    records = _records(data)
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
@@ -508,7 +508,7 @@ async def sonarr_queue_remove(
     """
     client = _require(config.SONARR, "Sonarr")
     data = await client.get("queue", params={"pageSize": 250, "includeSeries": "true"})
-    records = data.get("records", data if isinstance(data, list) else [])
+    records = _records(data)
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
         "queueIds": queue_ids,
@@ -545,7 +545,7 @@ async def sonarr_history(series_id: Optional[int] = None, limit: int = 30) -> di
         records = data if isinstance(data, list) else data.get("records", [])
     else:
         data = await client.get("history", params={"pageSize": limit, "sortKey": "date", "sortDirection": "descending"})
-        records = data.get("records", data if isinstance(data, list) else [])
+        records = _records(data)
     out = []
     for h in records[:limit]:
         q = (((h.get("quality") or {}).get("quality")) or {}).get("name")

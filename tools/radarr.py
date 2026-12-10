@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _brief_queue_item, _brief_release, _is_stuck, _require
+from tools.common import _records, _brief_queue_item, _brief_release, _is_stuck, _require
 
 
 # ============================================================================
@@ -58,7 +58,7 @@ async def radarr_queue(only_stuck: bool = False) -> dict:
     data = await _require(config.RADARR, "Radarr").get(
         "queue", params={"pageSize": 250, "includeMovie": "true"}
     )
-    records = data.get("records", data if isinstance(data, list) else [])
+    records = _records(data)
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
@@ -91,7 +91,7 @@ async def radarr_delete_moviefile(
     file_id = mf.get("id") or movie.get("movieFileId")
 
     q = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    qrecords = q.get("records", q if isinstance(q, list) else [])
+    qrecords = _records(q)
     pending = [
         {
             "title": x.get("title"),
@@ -377,7 +377,7 @@ async def radarr_queue_remove(
     """
     client = _require(config.RADARR, "Radarr")
     data = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    records = data.get("records", data if isinstance(data, list) else [])
+    records = _records(data)
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
         "queueIds": queue_ids,
@@ -414,7 +414,7 @@ async def radarr_history(movie_id: Optional[int] = None, limit: int = 30) -> dic
         records = data if isinstance(data, list) else data.get("records", [])
     else:
         data = await client.get("history", params={"pageSize": limit, "sortKey": "date", "sortDirection": "descending"})
-        records = data.get("records", data if isinstance(data, list) else [])
+        records = _records(data)
     out = []
     for h in records[:limit]:
         q = (((h.get("quality") or {}).get("quality")) or {}).get("name")
