@@ -2,7 +2,7 @@
 # version.py reads it at runtime; the README version badge reads it from GitHub.
 [project]
 name = "arr-mcp"
-version = "1.0.0"
+version = "6.0.0"
 description = "MCP server exposing Sonarr, Radarr, Prowlarr, Bazarr, Jellyseerr and Jellyfin as typed tools"
 readme = "README.md"
 license = "MIT"

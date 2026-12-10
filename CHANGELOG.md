@@ -11,9 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-10
+## [6.0.0] - 2026-12-10
 
-First versioned release. Everything before this was unversioned development.
+First release with a version recorded in the code, a changelog and automated
+releases. Earlier versions were git tags only (summarized below). Major bump
+because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 
 ### Added
 - 73 MCP tools across Sonarr, Radarr, Prowlarr, Bazarr, Jellyseerr and Jellyfin,
@@ -41,5 +43,36 @@ First versioned release. Everything before this was unversioned development.
 - `stack_health` no longer reports Jellyfin and Jellyseerr as DOWN when they are
   up (each service now pings its own status endpoint).
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/dogeared/arr-mcp/releases/tag/v1.0.0
+## [5.0.0] - 2026-11-15
+
+### Added
+- Jellyfin tools and more Bazarr updates.
+
+## [4.0.2] - 2026-09-08
+
+### Changed
+- Bazarr tool updates.
+
+## [4.0.1] - 2026-09-08
+
+### Changed
+- Bazarr tool updates.
+
+## [4.0.0] - 2026-09-07
+
+### Added
+- Full *arr stack control: tools split into one module per service, with
+  guarded (preview-first) write and delete tools.
+
+## [3.0.0] - 2026-09-07
+
+### Added
+- Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
+
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/dogeared/arr-mcp/compare/v5.0.0...v6.0.0
+[5.0.0]: https://github.com/dogeared/arr-mcp/compare/v4.0.2...v5.0.0
+[4.0.2]: https://github.com/dogeared/arr-mcp/compare/v4.0.1...v4.0.2
+[4.0.1]: https://github.com/dogeared/arr-mcp/compare/v4.0.0...v4.0.1
+[4.0.0]: https://github.com/dogeared/arr-mcp/compare/v3.0.0...v4.0.0
+[3.0.0]: https://github.com/dogeared/arr-mcp/releases/tag/v3.0.0
