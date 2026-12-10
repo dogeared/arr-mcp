@@ -1,5 +1,5 @@
 # arr-mcp — run on the .104 docker host (same box as Sonarr/Prowlarr/Jellyseerr).
-# The container reaches Radarr/Bazarr on .112 over the LAN via their IPs in .env.
+# The container reaches the other services over the LAN via their IPs in .env.
 #
 #   1. cp config.example.env .env  &&  edit .env  (real API keys + a strong MCP_AUTH_TOKEN)
 #   2. docker compose up -d --build
@@ -12,10 +12,18 @@ services:
     container_name: arr-mcp
     restart: unless-stopped
     env_file: .env
+
+    # Let the CONTAINER resolve host.docker.internal -> the Docker host, so any
+    # service URL in .env that uses that name (e.g. a host-run Jellyfin) works.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # Publish on ALL host interfaces (0.0.0.0) rather than loopback-only — this
+    # is what makes it reachable at host.docker.internal:8787 from other
+    # containers. The MCP_AUTH_TOKEN bearer auth is what protects the endpoint.
+    # Use "127.0.0.1:8787:8787" instead to keep it loopback-only.
     ports:
-      # Bind to localhost only — the Cloudflare Tunnel (below or your existing one)
-      # is what exposes it. Change to "8787:8787" only for LAN-local testing.
-      - "127.0.0.1:8787:8787"
+      - "8787:8787"
 
   # --- Optional: dedicated Cloudflare Tunnel for this MCP endpoint ------------
   # Skip this if you'd rather add a hostname to your EXISTING Jellyfin tunnel.
