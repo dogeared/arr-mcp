@@ -80,7 +80,7 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 
 # Fill in each service's URL and API key in .env, then:
 docker compose up -d --build
-docker logs arr-mcp          # "arr-mcp 1.0.0 listening on 0.0.0.0:8787"
+docker logs arr-mcp          # "arr-mcp 6.0.0 listening on 0.0.0.0:8787"
 ```
 
 Check it's up and your token works:
