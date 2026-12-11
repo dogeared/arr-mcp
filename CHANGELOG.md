@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Docs: the README now says how to send the bearer token from a Claude.ai
+  custom connector, either as "API key" authentication or as an
+  `authorization` header with the value `Bearer <token>`, and that rotating the
+  token means removing and re-adding the connector.
+
 ## [6.1.0] - 2026-12-10
 
 ### Added
