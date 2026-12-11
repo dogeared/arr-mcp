@@ -413,6 +413,9 @@ To cut a release:
    ```
 3. The **Release** workflow checks the tag matches `pyproject.toml`, runs the
    tests and publishes a GitHub Release using that version's changelog section.
+4. After the release, the same workflow builds the Docker image for
+   `linux/amd64` and `linux/arm64`. It pushes the image to
+   `ghcr.io/dogeared/arr-mcp` with the tags `X.Y.Z`, `X.Y`, `X` and `latest`.
 
 ## License
 
