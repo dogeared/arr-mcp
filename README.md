@@ -332,7 +332,9 @@ Good MCP clients show you the preview and ask before making the second call.
   `MCP_ALLOW_UNAUTHENTICATED=true` is the explicit escape hatch for local
   development.
 - **Secrets stay server-side.** API keys live only in `.env`. They are never
-  returned by a tool.
+  returned by a tool. Credentials stored in the services themselves (indexer
+  passkeys, cookies, passwords) are not returned by `prowlarr_indexer_detail`,
+  which shows values only for non-free-text fields.
 - **Blast radius.** Destructive and state-changing tools are guarded by
   `confirm`. The token still grants the ability to delete media files (with
   `delete_files=true`), so treat it like an admin credential.

@@ -1,7 +1,9 @@
 """Prowlarr (Indexers) tools."""
 from __future__ import annotations
 
+import ipaddress
 from typing import Any, Optional
+from urllib.parse import urlsplit
 
 from mcp_instance import mcp
 
@@ -88,13 +90,83 @@ async def prowlarr_set_indexer(indexer_id: int, enable: bool) -> dict:
 # ============================================================================
 # PROWLARR (Indexers) — new management tools
 # ============================================================================
+# Prowlarr's `privacy` tag can't be trusted (most Cardigann definitions tag
+# passkeys, cookies, API keys and passwords `normal`), and neither can a field's
+# declared type on its own. So a value is shown only when both the field type
+# and the value's Python type can't hold free text. A baseUrl is reduced to its
+# http(s) origin, because a URL path can carry a feed key.
+_SHOWN_FIELD_TYPES = {"number", "checkbox", "select"}
+_URL_FIELD_NAMES = {"baseUrl"}
+
+
+def _url_origin(value: Any) -> str | None:
+    # urlsplit silently strips tab, CR and LF, which would glue a secret onto
+    # the host, so reject them (and anything else unprintable) up front.
+    if not isinstance(value, str) or any(c.isspace() or not c.isprintable() for c in value):
+        return None
+    try:
+        u = urlsplit(value)
+        port = u.port  # raises ValueError on a non-numeric or out-of-range port
+    except ValueError:  # also a malformed netloc, e.g. an unclosed IPv6 bracket
+        return None
+    scheme = u.scheme.lower()
+    if scheme not in ("http", "https") or not u.hostname or "@" in u.netloc:
+        return None
+    # Rebuild from checked parts only; never echo the raw netloc.
+    if u.netloc.startswith("["):
+        host = u.netloc[1:].partition("]")[0]
+        if "%" in host:  # zone id
+            return None
+        try:
+            ipaddress.IPv6Address(host)  # also rejects IPvFuture
+        except ValueError:
+            return None
+        host = f"[{host}]"
+    else:
+        host = u.netloc.partition(":")[0]
+        if not all(c.isalnum() or c in ".-_" for c in host):
+            return None
+    return f"{scheme}://{host}" + (f":{port}" if port is not None else "")
+
+
+def _is_option_id(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _shown_value(field: dict) -> Any:
+    value = field.get("value")
+    if value is None or value == "":
+        return value
+    if str(field.get("privacy", "")).lower() != "normal":
+        return "<redacted>"
+    if field.get("name") in _URL_FIELD_NAMES:
+        origin = _url_origin(value)
+        return origin if origin is not None else "<redacted>"
+    ftype = str(field.get("type", "")).lower()
+    if ftype not in _SHOWN_FIELD_TYPES:
+        return "<redacted>"
+    if ftype == "number":
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+    elif ftype == "checkbox":
+        ok = isinstance(value, bool)
+    else:  # select: one option id, or a list of them for a multi-select
+        ok = all(_is_option_id(v) for v in (value if isinstance(value, list) else [value]))
+    return value if ok else "<redacted>"
+
+
 @mcp.tool()
 async def prowlarr_indexer_detail(indexer_id: int) -> dict:
     """Full detail for one indexer (READ-ONLY): id, name, enable, protocol,
-    priority, and a brief view of its configured fields (name -> value)."""
+    priority, and a brief view of its configured fields (name -> value).
+    Values are shown only for fields tagged `privacy: normal` that are number,
+    checkbox or select fields holding a number, true/false, or option id(s),
+    and for a baseUrl (any field type), reduced to its scheme://host[:port]
+    origin, only when it is an http or https URL with no credentials.
+    Every other field reads "<redacted>". Unset fields show as empty (null or
+    "")."""
     i = await _require(config.PROWLARR, "Prowlarr").get(f"indexer/{indexer_id}")
     fields = {
-        f.get("name"): f.get("value")
+        f.get("name"): _shown_value(f)
         for f in (i.get("fields") or [])
         if f.get("name") is not None
     }

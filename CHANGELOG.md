@@ -11,6 +11,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- `prowlarr_indexer_detail` returned every indexer field value as-is,
+  including private-tracker passkeys, cookies, API keys and passwords.
+  Prowlarr's per-field `privacy` tag can't be trusted to catch these, because
+  most Cardigann definitions mark those fields `normal`. Values now appear only
+  for fields tagged `normal` that are number, checkbox or select fields holding
+  a number, true/false or option id, and a `baseUrl` (of any field type) shows
+  only its `scheme://host[:port]` origin, and only for an http or https URL
+  with no credentials. Everything else reads `"<redacted>"`; empty values show
+  as empty.
+
 ## [6.1.0] - 2026-12-10
 
 ### Added
