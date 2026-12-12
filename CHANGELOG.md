@@ -11,6 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Each release tag also publishes a multi-arch container image
+  (`linux/amd64`, `linux/arm64`) to `ghcr.io/dogeared/arr-mcp`, tagged
+  `X.Y.Z`, `X.Y`, `X` and `latest`.
+
 ## [6.1.0] - 2026-12-10
 
 ### Added
