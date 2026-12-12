@@ -150,8 +150,16 @@ claude mcp add --transport http arr-mcp https://arr-mcp.example.com/mcp \
 
 **Claude (web, desktop and mobile)**: Settings → Connectors → *Add custom
 connector*, with the `/mcp` URL. The endpoint must be reachable from the
-internet over HTTPS, so see [the next section](#exposing-it-outside-your-lan),
-and supply the bearer token as the `Authorization` header.
+internet over HTTPS, so see [the next section](#exposing-it-outside-your-lan).
+Send the token in one of two ways:
+
+- Choose **API key**, set **Send as** to **Authorization: Bearer**, and enter
+  the bare token.
+- Or add a request header named `authorization` with the value
+  `Bearer <MCP_AUTH_TOKEN>`. Header values are sent verbatim, so a bare token in
+  a header gets a 401.
+
+To rotate the token, remove the connector and add it again.
 
 **Other clients**: anything that speaks MCP's streamable HTTP transport and can
 send a custom header works the same way.
@@ -415,6 +423,9 @@ To cut a release:
    ```
 3. The **Release** workflow checks the tag matches `pyproject.toml`, runs the
    tests and publishes a GitHub Release using that version's changelog section.
+4. After the release, the same workflow builds the Docker image for
+   `linux/amd64` and `linux/arm64`. It pushes the image to
+   `ghcr.io/dogeared/arr-mcp` with the tags `X.Y.Z`, `X.Y`, `X` and `latest`.
 
 ## License
 

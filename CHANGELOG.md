@@ -11,6 +11,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Each release tag also publishes a multi-arch container image
+  (`linux/amd64`, `linux/arm64`) to `ghcr.io/dogeared/arr-mcp`, tagged
+  `X.Y.Z`, `X.Y`, `X` and `latest`.
+
+### Fixed
+- Docs: the README now says how to send the bearer token from a Claude.ai
+  custom connector, either as "API key" authentication or as an
+  `authorization` header with the value `Bearer <token>`, and that rotating the
+  token means removing and re-adding the connector.
+
 ### Security
 - `prowlarr_indexer_detail` returned every indexer field value as-is,
   including private-tracker passkeys, cookies, API keys and passwords.
