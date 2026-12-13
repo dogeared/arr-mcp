@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.2.4] - 2026-12-13
+
 ### Fixed
 - A typo in a Jellyfin poster action no longer starts a metadata refresh.
 
@@ -127,7 +129,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.3...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.4...HEAD
+[6.2.4]: https://github.com/dogeared/arr-mcp/compare/v6.2.3...v6.2.4
 [6.2.3]: https://github.com/dogeared/arr-mcp/compare/v6.2.2...v6.2.3
 [6.2.2]: https://github.com/dogeared/arr-mcp/compare/v6.2.1...v6.2.2
 [6.2.1]: https://github.com/dogeared/arr-mcp/compare/v6.2.0...v6.2.1
