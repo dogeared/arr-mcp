@@ -112,6 +112,8 @@ All configuration is through environment variables, normally kept in `.env`
 |---|---|---|---|
 | `MCP_AUTH_TOKEN` | **yes** | – | Bearer token clients must send. The server refuses to start without it. |
 | `MCP_ALLOW_UNAUTHENTICATED` | no | `false` | Local development only: allow an empty `MCP_AUTH_TOKEN`. Never use this on a reachable host. |
+| `MCP_ALLOWED_HOSTS` | no | loopback only | Additional comma-separated Host values, including the port when sent. |
+| `MCP_ALLOWED_ORIGINS` | no | HTTP loopback only | Additional trusted Origin values, including scheme, separated by commas. |
 | `HOST` | no | `0.0.0.0` | Interface to bind inside the container. |
 | `PORT` | no | `8787` | Port to listen on. |
 | `SONARR_URL` / `SONARR_API_KEY` | no | – | Sonarr base URL (e.g. `http://sonarr:8989`) and API key. |
@@ -140,6 +142,14 @@ Docker host itself (the compose file maps that name for you). Don't include an
 
 The MCP endpoint is `http(s)://<host>:<port>/mcp` and every request must carry
 `Authorization: Bearer <MCP_AUTH_TOKEN>`.
+
+For LAN, Docker, or reverse proxy access, set `MCP_ALLOWED_HOSTS` in `.env`
+to the Host header the server receives. For example, use
+`MCP_ALLOWED_HOSTS=nas.local:8787,arr-mcp.example.com` for direct NAS access
+and a proxy that forwards the public hostname. An unlisted host returns HTTP
+421 even with a valid token. If your client sends an Origin header, also
+set `MCP_ALLOWED_ORIGINS` to its trusted origin, such as
+`https://arr-mcp.example.com`. Recreate the container after editing `.env`.
 
 **Claude Code**
 

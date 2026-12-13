@@ -50,9 +50,12 @@ JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-To
                    status_path="System/Info")
 
 # --- Endpoint auth ----------------------------------------------------------
-# Bearer token required on the MCP HTTP endpoint. If empty, auth is disabled
-# (only acceptable when the server is bound to localhost / a private network
-# with no tunnel in front — never expose it publicly without a token).
+def _csv(name: str) -> list[str]:
+    return [value.strip() for value in os.getenv(name, "").split(",") if value.strip()]
+
+
+MCP_ALLOWED_HOSTS = _csv("MCP_ALLOWED_HOSTS")
+MCP_ALLOWED_ORIGINS = _csv("MCP_ALLOWED_ORIGINS")
 MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN", "").strip()
 # Escape hatch for local development ONLY: serve with no bearer token. Without
 # this, an empty MCP_AUTH_TOKEN makes the server refuse to start (fail closed).
