@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _require
+from tools.common import _records, _require
 
 
 # ============================================================================
@@ -64,7 +64,7 @@ async def jellyseerr_media_search(query: str, limit: int = 20) -> dict:
     """
     client = _require(config.JELLYSEERR, "Jellyseerr")
     data = await client.get("search", params={"query": query})
-    results = data.get("results", data if isinstance(data, list) else [])
+    results = _records(data, "results")
     out = []
     for r in results[:limit]:
         date = r.get("releaseDate") or r.get("firstAirDate") or ""

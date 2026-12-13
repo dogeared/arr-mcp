@@ -484,6 +484,8 @@ async def jellyfin_refresh_missing(
     it again to continue.
     """
     client = _require(config.JELLYFIN, "Jellyfin")
+    if max_items < 0:
+        raise ValueError("max_items must be non-negative")
     scanned, targets, want = await _collect_missing(client, item_type, image_type)
     if not confirm:
         return {

@@ -60,3 +60,9 @@ async def test_jellyseerr_media_search_brief(mock_http):
     out = await jellyseerr.jellyseerr_media_search("show")
     assert out["results"][0] == {"title": "Show", "mediaType": "tv", "tmdbId": 10,
                                  "year": "2019", "status": 5}
+
+
+async def test_jellyseerr_media_search_bare_list(mock_http):
+    mock_http.get(f"{JELLYSEERR}/search").respond(json=[{"id": 7, "title": "Film"}])
+    out = await jellyseerr.jellyseerr_media_search("film")
+    assert out["count"] == 1 and out["results"][0]["tmdbId"] == 7

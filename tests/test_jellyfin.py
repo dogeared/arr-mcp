@@ -110,6 +110,13 @@ async def test_missing_images(art_library, image_type, expected):
     assert {i["id"]: i["missing"] for i in out["items"]} == expected
 
 
+@pytest.mark.parametrize("confirm", [False, True])
+async def test_refresh_missing_rejects_negative_limit(art_library, confirm):
+    with pytest.raises(ValueError, match="max_items"):
+        await jellyfin.jellyfin_refresh_missing(max_items=-1, confirm=confirm)
+    assert not art_library.calls
+
+
 async def test_refresh_missing_preview_sends_nothing(art_library):
     out = await jellyfin.jellyfin_refresh_missing(max_items=1)
     assert out["action"] == "preview" and out["missing_count"] == 2 and out["would_refresh"] == 1
