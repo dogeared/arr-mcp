@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Radarr skips quality profiles that already have the requested Dolby Vision
+  score.
+
 ## [6.2.1] - 2026-12-13
 
 ### Fixed
