@@ -26,13 +26,14 @@ def _client(
     key_header: str = "X-Api-Key",
     name: str = "",
     status_path: str = "system/status",
+    key_format: str = "{}",
 ) -> Optional[Arr]:
     url = os.getenv(url_var, "").strip()
     key = os.getenv(key_var, "").strip()
     if not url or not key:
         return None
     return Arr(url, key, api_prefix=api_prefix, key_header=key_header, name=name or url_var,
-               status_path=status_path)
+               status_path=status_path, key_format=key_format)
 
 
 # --- Services ---------------------------------------------------------------
@@ -44,10 +45,11 @@ PROWLARR = _client("PROWLARR_URL", "PROWLARR_API_KEY", "api/v1", name="Prowlarr"
 JELLYSEERR = _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1", name="Jellyseerr",
                      status_path="status")
 BAZARR = _client("BAZARR_URL", "BAZARR_API_KEY", "api", key_header="X-API-KEY", name="Bazarr")
-# Jellyfin has no /api/vX prefix (endpoints live at the server root) and uses the
-# X-Emby-Token auth header instead of X-Api-Key.
-JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="X-Emby-Token", name="Jellyfin",
-                   status_path="System/Info")
+# Jellyfin has no /api/vX prefix (endpoints live at the server root) and takes the
+# key as `Authorization: MediaBrowser Token="<key>"`. The legacy X-Emby-Token
+# header is rejected (401) by Jellyfin 12.x; 10.10 and 10.11 accept both.
+JELLYFIN = _client("JELLYFIN_URL", "JELLYFIN_API_KEY", "", key_header="Authorization", name="Jellyfin",
+                   status_path="System/Info", key_format='MediaBrowser Token="{}"')
 
 # --- Endpoint auth ----------------------------------------------------------
 # Bearer token required on the MCP HTTP endpoint. If empty, auth is disabled

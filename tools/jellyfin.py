@@ -1,10 +1,11 @@
 """Jellyfin (Media server) tools — READ-ONLY.
 
-Jellyfin's REST API lives at the server root (no /api/vX prefix) and uses the
-`X-Emby-Token` auth header; the client for it is built in config.py. These tools
-let us confirm hardware transcoding config, watch live playback sessions (and
-whether/why they're transcoding), and inventory items whose only subtitles are
-image-based PGS (which force a transcode and need an external SRT first).
+Jellyfin's REST API lives at the server root (no /api/vX prefix) and takes the
+key as `Authorization: MediaBrowser Token="<key>"`; the client for it is built
+in config.py. These tools let us confirm hardware transcoding config, watch live
+playback sessions (and whether/why they're transcoding), and inventory items
+whose only subtitles are image-based PGS (which force a transcode and need an
+external SRT first).
 """
 from __future__ import annotations
 

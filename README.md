@@ -20,7 +20,7 @@ results.
  MCP client (Claude, Claude Code, …)
         │  HTTPS  +  Authorization: Bearer <MCP_AUTH_TOKEN>
         ▼
- ┌──────────────┐   X-Api-Key / X-Emby-Token   ┌──────────────────────────┐
+ ┌──────────────┐  X-Api-Key / Authorization   ┌──────────────────────────┐
  │   arr-mcp    │ ───────────────────────────▶ │ Sonarr  Radarr  Prowlarr │
  │ (Docker, LAN)│                              │ Bazarr  Jellyseerr       │
  └──────────────┘                              │ Jellyfin                 │

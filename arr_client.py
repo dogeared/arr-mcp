@@ -25,6 +25,7 @@ class Arr:
         key_header: str = "X-Api-Key",
         name: str = "service",
         status_path: str = "system/status",
+        key_format: str = "{}",
     ) -> None:
         self.base = base_url.rstrip("/")
         self.key = api_key
@@ -34,9 +35,15 @@ class Arr:
         # Endpoint used by ping(). The *arrs and Bazarr use system/status;
         # Jellyseerr uses status and Jellyfin uses System/Info.
         self.status_path = status_path
+        # How the key is written into key_header. Jellyfin wants
+        # `Authorization: MediaBrowser Token="<key>"`; everything else sends it bare.
+        self.key_format = key_format
+
+    def _auth(self) -> dict[str, str]:
+        return {self.key_header: self.key_format.format(self.key)}
 
     def _headers(self) -> dict[str, str]:
-        return {self.key_header: self.key, "Content-Type": "application/json"}
+        return {**self._auth(), "Content-Type": "application/json"}
 
     def _url(self, path: str) -> str:
         # api_prefix is "" for Jellyfin (endpoints at server root); guard against
@@ -68,7 +75,7 @@ class Arr:
         """POST with no JSON body/content-type (some *arr action endpoints, e.g.
         Prowlarr indexer/testall, 400 on an empty `{}` body)."""
         async with httpx.AsyncClient(timeout=timeout or DEFAULT_TIMEOUT) as c:
-            r = await c.post(self._url(path), headers={self.key_header: self.key})
+            r = await c.post(self._url(path), headers=self._auth())
             r.raise_for_status()
             return r.json() if r.content else {}
 
@@ -77,7 +84,7 @@ class Arr:
         API-key header and NO JSON content-type. Bazarr's write endpoints (e.g.
         subtitle downloads) expect form data, not JSON."""
         async with httpx.AsyncClient(timeout=timeout or DEFAULT_TIMEOUT) as c:
-            r = await c.post(self._url(path), headers={self.key_header: self.key}, data=data)
+            r = await c.post(self._url(path), headers=self._auth(), data=data)
             r.raise_for_status()
             return r.json() if r.content else {}
 
@@ -88,7 +95,7 @@ class Arr:
         ffsubsync runs can be slow, so this allows a longer timeout."""
         async with httpx.AsyncClient(timeout=timeout or DEFAULT_TIMEOUT) as c:
             r = await c.request(
-                "PATCH", self._url(path), headers={self.key_header: self.key}, data=data
+                "PATCH", self._url(path), headers=self._auth(), data=data
             )
             r.raise_for_status()
             return r.json() if r.content else {}

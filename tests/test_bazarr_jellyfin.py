@@ -44,7 +44,8 @@ async def test_jellyfin_sessions_only_playing(mock_http):
                             "IndexNumber": 2, "SeriesName": "Show"}},
     ])
     out = await jellyfin.jellyfin_sessions()
-    assert route.calls.last.request.headers["X-Emby-Token"] == "jellyfin-key"
+    assert route.calls.last.request.headers["Authorization"] == 'MediaBrowser Token="jellyfin-key"'
+    assert "X-Emby-Token" not in route.calls.last.request.headers
     sessions = out.get("sessions", out)
     assert len(sessions) == 1
     assert sessions[0]["item"] == {"name": "Ep", "type": "Episode", "season": 1, "episode": 2, "series": "Show"}
