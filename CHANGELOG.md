@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- MCP clients can connect through configured NAS or proxy hostnames using
+  MCP_ALLOWED_HOSTS and MCP_ALLOWED_ORIGINS.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added
