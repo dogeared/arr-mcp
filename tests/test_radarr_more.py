@@ -220,3 +220,13 @@ async def test_dv_avoidance_apply_updates_existing_score(mock_http):
     out = await radarr.radarr_custom_formats(apply_dv_avoidance=True, confirm=True)
     assert out["created"] is False
     assert body(put)["formatItems"] == [{"format": 7, "score": -10000}]
+
+
+async def test_dv_avoidance_only_writes_previewed_profiles(mock_http):
+    mock_http.get(f"{BASE}/customformat").respond(json=[{"id": 7, "name": "Dolby Vision"}])
+    mock_http.get(f"{BASE}/qualityprofile").respond(json=PROFILES)
+    mock_http.put(f"{BASE}/qualityprofile/1").respond(json={})
+    unchanged = mock_http.put(f"{BASE}/qualityprofile/2").respond(json={})
+    out = await radarr.radarr_custom_formats(apply_dv_avoidance=True, confirm=True)
+    assert not unchanged.called
+    assert out["profilesUpdated"] == ["HD"]

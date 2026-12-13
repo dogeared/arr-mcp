@@ -496,6 +496,8 @@ async def radarr_custom_formats(
     for p in profiles:
         items = p.get("formatItems", []) or []
         cur = next((it for it in items if it.get("format") == cf_id), None)
+        if cur is not None and cur.get("score") == dv_score:
+            continue
         if cur is None:
             items.append({"format": cf_id, "name": "Dolby Vision", "score": dv_score})
         else:
