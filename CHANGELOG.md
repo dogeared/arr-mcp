@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A typo in a Jellyfin poster action no longer starts a metadata refresh.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added
