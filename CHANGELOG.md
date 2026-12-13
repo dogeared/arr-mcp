@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Sonarr and Radarr now report missing queue IDs and skip the entire removal
+  if any requested item cannot be verified.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added

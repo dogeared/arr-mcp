@@ -374,7 +374,10 @@ async def radarr_queue_remove(
     of the matched queue items. Re-call with confirm=True to remove them via
     queue/bulk (removeFromClient / blocklist query params control whether the
     download is also deleted from the client and the release blocklisted).
+    If any requested ID is missing, nothing is removed.
     """
+    if not queue_ids:
+        raise ValueError("queue_ids must contain at least one ID")
     client = _require(config.RADARR, "Radarr")
     data = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
     records = _records(data)
@@ -386,6 +389,14 @@ async def radarr_queue_remove(
         "removeFromClient": remove_from_client,
         "blocklist": blocklist,
     }
+    missing = sorted(set(queue_ids) - {item["id"] for item in matched})
+    if missing:
+        return {
+            **preview,
+            "action": "error" if confirm else "preview",
+            "missingIds": missing,
+            "note": "Nothing removed. Check the missing queue IDs and retry.",
+        }
     if not confirm:
         preview["action"] = "preview"
         preview["note"] = "Nothing removed. Re-call with confirm=True to remove these items."
