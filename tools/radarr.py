@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _records, _brief_queue_item, _brief_release, _is_stuck, _require
+from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _is_stuck, _require
 
 
 # ============================================================================
@@ -55,10 +55,8 @@ async def radarr_search_movies(movie_ids: list[int]) -> dict:
 async def radarr_queue(only_stuck: bool = False) -> dict:
     """Current Radarr download queue (brief). `only_stuck=True` filters to
     failed/warning items."""
-    data = await _require(config.RADARR, "Radarr").get(
-        "queue", params={"pageSize": 250, "includeMovie": "true"}
-    )
-    records = _records(data)
+    client = _require(config.RADARR, "Radarr")
+    records = await _queue_records(client, "includeMovie")
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
@@ -90,8 +88,7 @@ async def radarr_delete_moviefile(
     mf = movie.get("movieFile") or {}
     file_id = mf.get("id") or movie.get("movieFileId")
 
-    q = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    qrecords = _records(q)
+    qrecords = await _queue_records(client, "includeMovie")
     pending = [
         {
             "title": x.get("title"),
@@ -376,8 +373,7 @@ async def radarr_queue_remove(
     download is also deleted from the client and the release blocklisted).
     """
     client = _require(config.RADARR, "Radarr")
-    data = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    records = _records(data)
+    records = await _queue_records(client, "includeMovie")
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
         "queueIds": queue_ids,

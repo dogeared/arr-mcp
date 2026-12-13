@@ -5,7 +5,7 @@ The `_*` helpers here are imported by the per-service tool modules.
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from math import ceil
 
 from mcp_instance import mcp
 
@@ -58,6 +58,25 @@ def _brief_queue_item(x: dict) -> dict:
         "sizeleft": x.get("sizeleft"),
         "timeleft": x.get("timeleft"),
     }
+
+
+async def _queue_records(client, include: str) -> list[dict]:
+    """Read the whole queue, including servers that cap the requested page size."""
+    params = {"pageSize": 250, include: "true"}
+    data = await client.get("queue", params=params)
+    records = _records(data)
+    if not records or not isinstance(data, dict):
+        return records
+
+    total = data.get("totalRecords") or len(records)
+    page_size = data.get("pageSize") or len(records)
+    for page in range(2, ceil(total / page_size) + 1):
+        data = await client.get("queue", params={**params, "page": page})
+        batch = _records(data)
+        if not batch:
+            break
+        records.extend(batch)
+    return records
 
 
 def _is_stuck(x: dict) -> bool:
