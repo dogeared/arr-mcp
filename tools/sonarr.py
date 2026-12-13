@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _records, _brief_queue_item, _brief_release, _brief_series, _is_stuck, _require
+from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _brief_series, _is_stuck, _require
 
 
 # ============================================================================
@@ -108,10 +108,8 @@ async def sonarr_search_season(series_id: int, season_number: int) -> dict:
 async def sonarr_queue(only_stuck: bool = False) -> dict:
     """Current Sonarr download queue (brief). `only_stuck=True` returns just the
     failed/warning items — useful for spotting imports that need attention."""
-    data = await _require(config.SONARR, "Sonarr").get(
-        "queue", params={"pageSize": 250, "includeSeries": "true"}
-    )
-    records = _records(data)
+    client = _require(config.SONARR, "Sonarr")
+    records = await _queue_records(client, "includeSeries")
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
@@ -507,8 +505,7 @@ async def sonarr_queue_remove(
     download is also deleted from the client and the release blocklisted).
     """
     client = _require(config.SONARR, "Sonarr")
-    data = await client.get("queue", params={"pageSize": 250, "includeSeries": "true"})
-    records = _records(data)
+    records = await _queue_records(client, "includeSeries")
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
         "queueIds": queue_ids,

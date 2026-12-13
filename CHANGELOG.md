@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Sonarr and Radarr now include later queue pages in listings and removal
+  previews, and Radarr checks them for pending replacements.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added
