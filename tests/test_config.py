@@ -39,7 +39,8 @@ def test_all_services_configured_in_tests():
 
 def test_service_specific_wiring():
     assert config.BAZARR.key_header == "X-API-KEY"
-    assert config.JELLYFIN.key_header == "X-Emby-Token"
+    assert config.JELLYFIN.key_header == "Authorization"
+    assert config.JELLYFIN._auth() == {"Authorization": 'MediaBrowser Token="jellyfin-key"'}
     assert config.JELLYFIN.api_prefix == ""
     assert config.JELLYSEERR.status_path == "status"
     assert config.PROWLARR.api_prefix == "api/v1"

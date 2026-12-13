@@ -10,7 +10,7 @@ def test_url_with_prefix():
 
 
 def test_url_without_prefix_has_no_double_slash():
-    a = Arr("http://jf:8096/", "k", api_prefix="", key_header="X-Emby-Token")
+    a = Arr("http://jf:8096/", "k", api_prefix="")
     assert a._url("System/Info") == "http://jf:8096/System/Info"
 
 
@@ -27,6 +27,20 @@ async def test_custom_key_header(mock_http):
     route = mock_http.get("http://b/api/system/status").respond(json={})
     await Arr("http://b", "k", api_prefix="api", key_header="X-API-KEY").get("system/status")
     assert route.calls.last.request.headers["X-API-KEY"] == "k"
+
+
+async def test_key_format_wraps_key_on_every_request(mock_http):
+    a = Arr("http://jf", "k", api_prefix="", key_header="Authorization",
+            key_format='MediaBrowser Token="{}"')
+    want = 'MediaBrowser Token="k"'
+    get = mock_http.get("http://jf/System/Info").respond(json={})
+    raw = mock_http.post("http://jf/x").respond(content=b"")
+    form = mock_http.patch("http://jf/y").respond(content=b"")
+    await a.get("System/Info")
+    await a.post_raw("x")
+    await a.patch_form("y", data={})
+    for route in (get, raw, form):
+        assert route.calls.last.request.headers["Authorization"] == want
 
 
 async def test_post_empty_body_returns_empty_dict(mock_http):

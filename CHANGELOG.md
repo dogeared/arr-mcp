@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Jellyfin tools and the Jellyfin check in `stack_health` failed with 401 on
+  Jellyfin 12.x, which rejects the legacy `X-Emby-Token` header. The key is now
+  sent as `Authorization: MediaBrowser Token="<key>"`, which Jellyfin 10.10 and
+  10.11 accept too.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added
