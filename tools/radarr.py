@@ -6,7 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _records, _brief_queue_item, _brief_release, _is_stuck, _require
+from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _is_stuck, _require
 
 
 # ============================================================================
@@ -55,10 +55,8 @@ async def radarr_search_movies(movie_ids: list[int]) -> dict:
 async def radarr_queue(only_stuck: bool = False) -> dict:
     """Current Radarr download queue (brief). `only_stuck=True` filters to
     failed/warning items."""
-    data = await _require(config.RADARR, "Radarr").get(
-        "queue", params={"pageSize": 250, "includeMovie": "true"}
-    )
-    records = _records(data)
+    client = _require(config.RADARR, "Radarr")
+    records = await _queue_records(client, "includeMovie")
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
@@ -90,8 +88,7 @@ async def radarr_delete_moviefile(
     mf = movie.get("movieFile") or {}
     file_id = mf.get("id") or movie.get("movieFileId")
 
-    q = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    qrecords = _records(q)
+    qrecords = await _queue_records(client, "includeMovie")
     pending = [
         {
             "title": x.get("title"),
@@ -374,10 +371,12 @@ async def radarr_queue_remove(
     of the matched queue items. Re-call with confirm=True to remove them via
     queue/bulk (removeFromClient / blocklist query params control whether the
     download is also deleted from the client and the release blocklisted).
+    If any requested ID is missing, nothing is removed.
     """
+    if not queue_ids:
+        raise ValueError("queue_ids must contain at least one ID")
     client = _require(config.RADARR, "Radarr")
-    data = await client.get("queue", params={"pageSize": 250, "includeMovie": "true"})
-    records = _records(data)
+    records = await _queue_records(client, "includeMovie")
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
         "queueIds": queue_ids,
@@ -386,6 +385,14 @@ async def radarr_queue_remove(
         "removeFromClient": remove_from_client,
         "blocklist": blocklist,
     }
+    missing = sorted(set(queue_ids) - {item["id"] for item in matched})
+    if missing:
+        return {
+            **preview,
+            "action": "error" if confirm else "preview",
+            "missingIds": missing,
+            "note": "Nothing removed. Check the missing queue IDs and retry.",
+        }
     if not confirm:
         preview["action"] = "preview"
         preview["note"] = "Nothing removed. Re-call with confirm=True to remove these items."
@@ -496,6 +503,8 @@ async def radarr_custom_formats(
     for p in profiles:
         items = p.get("formatItems", []) or []
         cur = next((it for it in items if it.get("format") == cf_id), None)
+        if cur is not None and cur.get("score") == dv_score:
+            continue
         if cur is None:
             items.append({"format": cf_id, "name": "Dolby Vision", "score": dv_score})
         else:
