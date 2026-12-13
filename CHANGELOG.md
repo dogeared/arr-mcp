@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Jellyfin rejects negative refresh limits before scanning or refreshing the
+  library.
+
 ## [6.2.0] - 2026-12-12
 
 ### Added
