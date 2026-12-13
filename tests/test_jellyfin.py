@@ -135,6 +135,13 @@ async def test_refresh_missing_confirm_queues_and_reports_errors(art_library, mo
     assert out["errors"][0]["id"] == "4"
 
 
+async def test_unknown_action_does_not_refresh_item(mock_http):
+    refresh = mock_http.post(url__regex=rf"{BASE}/Items/abc/Refresh.*").respond(status_code=204)
+    out = await jellyfin.jellyfin_refresh_item(item_id="abc", action="list_poster", confirm=True)
+    assert out["action"] == "error"
+    assert not refresh.called
+
+
 async def test_refresh_item_requires_target(mock_http):
     out = await jellyfin.jellyfin_refresh_item()
     assert out["action"] == "error" and mock_http.calls.call_count == 0

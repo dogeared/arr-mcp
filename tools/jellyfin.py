@@ -424,6 +424,9 @@ async def jellyfin_refresh_item(
             return {"action": "error", "detail": str(e), "params": plan}
         return {"action": "set", "params": plan}
 
+    if action != "refresh":
+        return {"action": "error", "detail": f"Unknown action: {action!r}."}
+
     matched = None
     if not item_id:
         if not series_name:
