@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.2.2] - 2026-12-13
+
 ### Fixed
 - Radarr skips quality profiles that already have the requested Dolby Vision
   score.
@@ -116,7 +118,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.1...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.2...HEAD
+[6.2.2]: https://github.com/dogeared/arr-mcp/compare/v6.2.1...v6.2.2
 [6.2.1]: https://github.com/dogeared/arr-mcp/compare/v6.2.0...v6.2.1
 [6.2.0]: https://github.com/dogeared/arr-mcp/compare/v6.1.0...v6.2.0
 [6.1.0]: https://github.com/dogeared/arr-mcp/compare/v6.0.0...v6.1.0
