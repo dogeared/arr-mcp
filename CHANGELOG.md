@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.2.6] - 2026-12-13
+
 ### Fixed
 - Sonarr and Radarr now report missing queue IDs and skip the entire removal
   if any requested item cannot be verified.
@@ -139,7 +141,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.5...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.6...HEAD
+[6.2.6]: https://github.com/dogeared/arr-mcp/compare/v6.2.5...v6.2.6
 [6.2.5]: https://github.com/dogeared/arr-mcp/compare/v6.2.4...v6.2.5
 [6.2.4]: https://github.com/dogeared/arr-mcp/compare/v6.2.3...v6.2.4
 [6.2.3]: https://github.com/dogeared/arr-mcp/compare/v6.2.2...v6.2.3
