@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.2.1] - 2026-12-13
+
 ### Fixed
 - Jellyseerr media search now accepts both a list and a results object.
 
@@ -110,7 +112,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.2.1...HEAD
+[6.2.1]: https://github.com/dogeared/arr-mcp/compare/v6.2.0...v6.2.1
 [6.2.0]: https://github.com/dogeared/arr-mcp/compare/v6.1.0...v6.2.0
 [6.1.0]: https://github.com/dogeared/arr-mcp/compare/v6.0.0...v6.1.0
 [6.0.0]: https://github.com/dogeared/arr-mcp/compare/v5.0.0...v6.0.0
