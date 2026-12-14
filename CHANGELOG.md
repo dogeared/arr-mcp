@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.6.2] - 2026-12-14
+
 ### Added
 - sabnzbd_jobs shows queue progress and recent job outcomes.
+
 ## [6.6.1] - 2026-12-14
 
 ### Added
@@ -254,7 +257,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.1...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.2...HEAD
+[6.6.2]: https://github.com/dogeared/arr-mcp/compare/v6.6.1...v6.6.2
 [6.6.1]: https://github.com/dogeared/arr-mcp/compare/v6.6.0...v6.6.1
 [6.6.0]: https://github.com/dogeared/arr-mcp/compare/v6.5.6...v6.6.0
 [6.5.6]: https://github.com/dogeared/arr-mcp/compare/v6.5.5...v6.5.6
