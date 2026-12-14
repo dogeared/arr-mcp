@@ -5,7 +5,7 @@ import server
 
 # Tools that change or delete things and therefore MUST preview by default.
 GUARDED_KEYWORDS = ("delete", "remove", "grab", "edit", "add_series", "add_movie",
-                    "update_request", "download", "sync", "refresh", "release_profile")
+                    "update_request", "create_request", "retry_request", "download", "sync", "refresh", "release_profile")
 
 
 @pytest.fixture

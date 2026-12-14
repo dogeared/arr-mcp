@@ -1,7 +1,7 @@
 """Jellyseerr (Requests) tools."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from mcp.types import ToolAnnotations
 from mcp_instance import mcp
@@ -14,12 +14,15 @@ from tools.common import _records, _require
 # JELLYSEERR (Requests) — existing tools
 # ============================================================================
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def jellyseerr_requests(filter: str = "all", take: int = 30) -> Any:
-    """Recent media requests. `filter` is one of Jellyseerr's filters
+async def jellyseerr_requests(filter: str = "all", take: int = 30, requested_by: Optional[int] = None) -> Any:
+    """Recent media requests. requested_by filters by Seerr user ID. `filter` is one of Jellyseerr's filters
     (all, pending, approved, available, processing, unavailable, failed)."""
-    return await _require(config.JELLYSEERR, "Jellyseerr").get(
-        "request", params={"take": take, "filter": filter, "sort": "added"}
-    )
+    params = {"take": take, "filter": filter, "sort": "added"}
+    if requested_by is not None:
+        if requested_by <= 0:
+            raise ValueError("requested_by must be a positive Seerr user ID")
+        params["requestedBy"] = requested_by
+    return await _require(config.JELLYSEERR, "Jellyseerr").get("request", params=params)
 
 
 # ============================================================================
@@ -104,3 +107,40 @@ async def jellyseerr_delete_request(request_id: int, confirm: bool = False) -> d
         return preview
     status = await client.delete(f"request/{request_id}")
     return {**preview, "action": "deleted", "deleteHttpStatus": status}
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
+async def jellyseerr_create_request(
+    media_type: Literal["movie", "tv"], tmdb_id: int,
+    seasons: Optional[list[int]] = None, is_4k: bool = False, confirm: bool = False,
+) -> dict:
+    """Request a movie or specific TV seasons by TMDB ID. Preview first.
+    Confirming may immediately trigger downloads under the Seerr API user's permissions."""
+    client = _require(config.JELLYSEERR, "Jellyseerr")
+    if media_type not in ("movie", "tv") or tmdb_id <= 0:
+        raise ValueError("Supply movie or tv and a positive TMDB ID")
+    payload = {"mediaType": media_type, "mediaId": tmdb_id, "is4k": is_4k}
+    if media_type == "tv":
+        if not seasons or any(n < 0 for n in seasons):
+            raise ValueError("TV requests require explicit non-negative season numbers")
+        payload["seasons"] = sorted(set(seasons))
+    elif seasons is not None:
+        raise ValueError("Omit seasons for movies")
+    if not confirm:
+        return {"action": "preview", "request": payload}
+    result = await client.post("request", json=payload)
+    if not result.get("id"):
+        return {"action": "none", "reason": "No request ID returned. Check availability before retrying."}
+    return {"action": "requested", "requestId": result["id"], "status": result.get("status")}
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
+async def jellyseerr_retry_request(request_id: int, confirm: bool = False) -> dict:
+    """Retry a failed Seerr request. Preview first. Requires Manage Requests permission."""
+    client = _require(config.JELLYSEERR, "Jellyseerr")
+    if request_id <= 0:
+        raise ValueError("Supply a positive request ID")
+    if not confirm:
+        return {"action": "preview", "requestId": request_id}
+    result = await client.post(f"request/{request_id}/retry")
+    return {"action": "retried", "requestId": request_id, "status": result.get("status")}
