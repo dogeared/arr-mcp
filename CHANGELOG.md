@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- nzbget_queue shows download status and remaining size without exposing paths or job parameters.
 ## [6.6.5] - 2026-12-14
 
 ### Added

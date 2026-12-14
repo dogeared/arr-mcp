@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **84 tools** covering day-to-day media management: health checks, library
+- **85 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -356,6 +356,9 @@ Set `LIDARR_URL` and `LIDARR_API_KEY` to enable read-only music library browsing
 #### Tautulli 2.18+
 Set `TAUTULLI_URL` and `TAUTULLI_API_KEY` to enable this read tool.
 | `tautulli_activity` | none | read | Show stream counts, bandwidth and transcode totals without viewer identities. |
+#### NZBGet
+Set `NZBGET_URL`, `NZBGET_USERNAME` and `NZBGET_PASSWORD` to enable this read tool.
+| `nzbget_queue` | `limit`?, `offset`? | read | Inspect download groups, sizes and remaining work. |
 
 ### Guarded-write flow
 
