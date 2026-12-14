@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **86 tools** covering day-to-day media management: health checks, library
+- **87 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -126,6 +126,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
 | `SEERR_URL` / `SEERR_API_KEY` | no | – | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
+| `PLEX_URL` / `PLEX_TOKEN` | no | – | Plex Media Server root URL and access token |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
@@ -362,6 +363,9 @@ Set `NZBGET_URL`, `NZBGET_USERNAME` and `NZBGET_PASSWORD` to enable this read to
 #### Cleanuparr
 Set `CLEANUPARR_URL` and `CLEANUPARR_API_KEY` to enable this read tool.
 | `cleanuparr_events` | `page`?, `limit`? | read | Review recent cleanup events, strike counts, reasons and dry runs. |
+#### Plex Media Server
+Set `PLEX_URL` and `PLEX_TOKEN` to enable this read tool.
+| `plex_sessions` | `limit`? | read | Summarize current playback, transcodes and buffering without viewer or network identifiers. |
 
 ### Guarded-write flow
 

@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- plex_sessions shows playback state without exposing viewer, network or device identifiers.
 ## [6.6.7] - 2026-12-14
 
 ### Added

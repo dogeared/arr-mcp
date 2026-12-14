@@ -76,9 +76,12 @@ class Arr:
         prefix = f"/{self.api_prefix}" if self.api_prefix else ""
         return f"{self.base}{prefix}/{path.lstrip('/')}"
 
-    async def get(self, path: str, params: Optional[dict] = None) -> Any:
+    async def get(self, path: str, params: Optional[dict] = None, *, accept: str | None = None) -> Any:
+        headers = self._headers()
+        if accept:
+            headers["Accept"] = accept
         async with self._client() as c:
-            r = await c.get(self._url(path), headers=self._headers(), params=params)
+            r = await c.get(self._url(path), headers=headers, params=params)
             r.raise_for_status()
             return r.json()
 
