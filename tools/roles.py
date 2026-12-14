@@ -4,6 +4,7 @@ _READ_TOOLS = {
     "bazarr_status",
     "bazarr_wanted_movies",
     "bazarr_wanted_series",
+    "cleanuparr_events",
     "jellyfin_encoding_config",
     "jellyfin_missing_images",
     "jellyfin_pgs_scan",
@@ -11,9 +12,14 @@ _READ_TOOLS = {
     "jellyseerr_media_search",
     "jellyseerr_request_detail",
     "jellyseerr_requests",
+    "lidarr_albums",
+    "lidarr_artists",
+    "nzbget_queue",
     "prowlarr_health",
     "prowlarr_indexer_detail",
     "prowlarr_indexers",
+    "qbittorrent_queue",
+    "radarr_analyze_quality_profile",
     "radarr_health",
     "radarr_history",
     "radarr_movie_detail",
@@ -22,6 +28,8 @@ _READ_TOOLS = {
     "radarr_queue",
     "radarr_root_folders",
     "radarr_tags",
+    "recyclarr_config",
+    "sabnzbd_jobs",
     "sonarr_episode_files",
     "sonarr_health",
     "sonarr_history",
@@ -34,7 +42,25 @@ _READ_TOOLS = {
     "sonarr_series",
     "sonarr_series_detail",
     "sonarr_tags",
+    "stack_diagnose_import",
+    "stack_diagnose_missing",
     "stack_health",
+    "stack_trace_request",
+    "tautulli_activity",
+}
+
+# Reads deliberately withheld from viewers and operators: live release searches
+# (they query every indexer) and playback sessions. Every other read-only tool
+# must be in _READ_TOOLS; tests/test_roles.py enforces this.
+_ADMIN_ONLY_READS = {
+    "emby_sessions",
+    "jellyfin_sessions",
+    "plex_sessions",
+    "prowlarr_search",
+    "radarr_explain_rejections",
+    "radarr_interactive_search",
+    "sonarr_explain_rejections",
+    "sonarr_interactive_search",
 }
 
 # Operators can initiate downloads, but cannot delete, edit profiles or approve requests.

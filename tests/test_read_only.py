@@ -37,3 +37,13 @@ async def check():
 
 asyncio.run(check())
 """], env={**os.environ, "MCP_READ_ONLY": "true", "MCP_DISABLED_TOOLS": "", "MCP_ENABLED_SERVICES": ""}, check=True)
+
+
+async def test_every_read_tool_is_reviewed_for_read_only_mode():
+    """A tool annotated read-only must be on the read-only list, so new read
+    tools can't silently disappear when MCP_READ_ONLY=true."""
+    from server import mcp
+    from mcp_instance import _READ_TOOLS
+    reads = {t.name for t in await mcp.list_tools() if t.annotations.readOnlyHint}
+    assert reads - _READ_TOOLS == set()
+    assert _READ_TOOLS - reads == set()
