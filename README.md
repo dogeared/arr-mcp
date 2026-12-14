@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **73 tools** covering day-to-day media management: health checks, library
+- **74 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -57,7 +57,7 @@ results.
   tools return a clear "not configured" error.
 - **Streamable HTTP transport** (what remote MCP connectors use) with a
   required bearer token, compared in constant time.
-- **Small and dependency-light**: `mcp`, `httpx` and `uvicorn`. Runs as a
+- **Small and dependency-light**: `mcp`, `httpx`, `PyYAML` and `uvicorn`. Runs as a
   non-root user in a slim Python container.
 
 ## Requirements
@@ -122,6 +122,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
+| `RECYCLARR_CONFIG` | A trusted local YAML configuration path | – |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
@@ -313,6 +314,14 @@ description, which your MCP client shows to the model.
 | `jellyfin_missing_images` | `item_type`?, `image_type`?, `limit`? | read | Find library items missing artwork — the usual cause of a blank tile . |
 | `jellyfin_refresh_item` | `item_id`?, `series_name`?, `replace_images`?, `replace_metadata`?, `action`?, `season`?, `image_url`?, `provider`?, `limit`?, `confirm`? | guarded write | Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters. |
 | `jellyfin_refresh_missing` | `item_type`?, `image_type`?, `replace_images`?, `max_items`?, `confirm`? | guarded write | Find every item missing the requested artwork and refresh them in bulk. |
+
+#### Recyclarr
+
+Set `RECYCLARR_CONFIG` to one trusted local YAML file up to 1 MiB. For Docker, mount only that file read-only. Instance names are visible. Includes, YAML merge keys and secrets are never resolved. Mount with `- ./recyclarr.yml:/config/recyclarr.yml:ro` under volumes and allow the container user to read it.
+
+| Tool | Arguments | Access | Description |
+|---|---|---|---|
+| `recyclarr_config` | none | read | Count directly configured profiles, format entries and includes. This cannot confirm sync status. |
 
 ### Guarded-write flow
 
