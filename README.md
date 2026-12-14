@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **73 tools** covering day-to-day media management: health checks, library
+- **74 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -211,6 +211,7 @@ description, which your MCP client shows to the model.
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `stack_health` | none | read | Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+| `stack_trace_request` | `request_id` | read | Match a Seerr request to the configured library, up to 20 queue rows and Jellyfin by TMDB or TVDB ID. A TV match is series-wide. Jellyfin stops at the first match or reports an incomplete scan after 40 pages. Check instance and edition separately. |
 
 #### Sonarr (TV)
 
