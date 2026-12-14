@@ -1,7 +1,9 @@
 """Radarr (Movies) tools."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
+
+from pydantic import Field
 
 from mcp.types import ToolAnnotations
 from mcp_instance import mcp
@@ -20,9 +22,17 @@ async def radarr_health() -> list[dict]:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def radarr_movies(query: Optional[str] = None, missing_only: bool = False) -> list[dict]:
+async def radarr_movies(
+    query: Optional[str] = None, missing_only: bool = False,
+    offset: Annotated[int, Field(ge=0)] = 0,
+    limit: Annotated[Optional[int], Field(ge=1, le=1000)] = None,
+) -> list[dict]:
     """List tracked movies (brief). `query` filters by title substring;
-    `missing_only=True` returns only monitored movies without a file."""
+    `missing_only=True` returns only monitored movies without a file.
+    Use offset and limit after filtering and sorting. Omit limit to return all matches.
+    Each call reads the full library. A short page means you reached the end."""
+    if offset < 0 or (limit is not None and not 1 <= limit <= 1000):
+        raise ValueError("Use a non-negative offset and a limit from 1 to 1000")
     data = await _require(config.RADARR, "Radarr").get("movie")
     out = []
     for m in data:
@@ -40,7 +50,8 @@ async def radarr_movies(query: Optional[str] = None, missing_only: bool = False)
     if query:
         q = query.lower()
         out = [m for m in out if q in (m["title"] or "").lower()]
-    return sorted(out, key=lambda m: (m["title"] or "").lower())
+    ordered = sorted(out, key=lambda m: (m["title"] or "").lower())
+    return ordered[offset:offset + limit if limit is not None else None]
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))

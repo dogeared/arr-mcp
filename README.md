@@ -217,7 +217,7 @@ description, which your MCP client shows to the model.
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `sonarr_health` | none | read | Sonarr's own health-check warnings/errors (indexers, download clients, disk space, etc.). Empty list means Sonarr reports itself healthy. |
-| `sonarr_series` | `query`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
+| `sonarr_series` | `query`?, `offset`?, `limit`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
 | `sonarr_series_detail` | `series_id` | read | Full detail for one series, plus a per-season have/total breakdown. |
 | `sonarr_missing_episodes` | `series_id` | read | Monitored, already-aired episodes for a series that have no file yet — i.e. the gaps. Returns season/episode/title/airDate. |
 | `sonarr_search_episodes` | `episode_ids` | write | Trigger an indexer search for specific episodes by episodeId (get IDs from sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match. |
@@ -248,7 +248,7 @@ description, which your MCP client shows to the model.
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `radarr_health` | none | read | Radarr health-check warnings/errors. Empty list means healthy. |
-| `radarr_movies` | `query`?, `missing_only`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
+| `radarr_movies` | `query`?, `missing_only`?, `offset`?, `limit`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
 | `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
 | `radarr_queue` | `only_stuck`? | read | Current Radarr download queue (brief). `only_stuck=True` filters to failed/warning items. |
 | `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |

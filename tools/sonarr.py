@@ -1,7 +1,9 @@
 """Sonarr (TV) tools."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
+
+from pydantic import Field
 
 import httpx
 from mcp.types import ToolAnnotations
@@ -23,15 +25,24 @@ async def sonarr_health() -> list[dict]:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def sonarr_series(query: Optional[str] = None) -> list[dict]:
+async def sonarr_series(
+    query: Optional[str] = None,
+    offset: Annotated[int, Field(ge=0)] = 0,
+    limit: Annotated[Optional[int], Field(ge=1, le=1000)] = None,
+) -> list[dict]:
     """List tracked TV series (brief: id, title, monitored, have/total counts).
-    Optional `query` filters by case-insensitive substring of the title."""
+    Optional `query` filters by case-insensitive substring of the title.
+    Use offset and limit after filtering and sorting. Omit limit to return all matches.
+    Each call reads the full library. A short page means you reached the end."""
+    if offset < 0 or (limit is not None and not 1 <= limit <= 1000):
+        raise ValueError("Use a non-negative offset and a limit from 1 to 1000")
     data = await _require(config.SONARR, "Sonarr").get("series")
     items = [_brief_series(s) for s in data]
     if query:
         q = query.lower()
         items = [s for s in items if q in (s["title"] or "").lower()]
-    return sorted(items, key=lambda s: (s["title"] or "").lower())
+    ordered = sorted(items, key=lambda s: (s["title"] or "").lower())
+    return ordered[offset:offset + limit if limit is not None else None]
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
