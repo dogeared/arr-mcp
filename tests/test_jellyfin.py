@@ -247,3 +247,27 @@ async def test_set_poster_error_is_reported(show):
     out = await jellyfin.jellyfin_refresh_item(item_id="s1", action="set_poster", season=1,
                                                image_url="http://img/x", confirm=True)
     assert out["action"] == "error"
+
+
+@pytest.mark.parametrize("kwargs", [{"item_type": "movie"}, {"image_type": "primry"}, {"image_type": ""}])
+async def test_bad_artwork_filters_never_scan_or_refresh(mock_http, kwargs):
+    with pytest.raises(ValueError):
+        await jellyfin.jellyfin_refresh_missing(confirm=True, **kwargs)
+    with pytest.raises(ValueError):
+        await jellyfin.jellyfin_missing_images(**kwargs)
+    assert not mock_http.calls
+
+
+async def test_artwork_filter_choices_advertised():
+    from server import mcp
+    tools = {t.name: t for t in await mcp.list_tools()}
+    for name in ("jellyfin_missing_images", "jellyfin_refresh_missing"):
+        props = tools[name].inputSchema["properties"]
+        assert set(props["item_type"]["enum"]) == set(jellyfin._IMG_TYPE_MAP)
+        assert set(props["image_type"]["enum"]) == {"primary", "backdrop", "any"}
+
+
+async def test_mcp_artwork_filter_keeps_case_insensitive_images(art_library):
+    from server import mcp
+    result = await mcp.call_tool("jellyfin_missing_images", {"image_type": "Primary"})
+    assert "primary" in str(result)
