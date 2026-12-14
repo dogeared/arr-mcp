@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Use sonarr_explain_rejections and radarr_explain_rejections to count rejection reasons without grabbing anything.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed

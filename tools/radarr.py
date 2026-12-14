@@ -6,6 +6,7 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
+from tools.common import _rejection_summary
 from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _is_stuck, _require
 
 
@@ -519,3 +520,15 @@ async def radarr_custom_formats(
         "score": dv_score,
         "profilesUpdated": updated,
     }
+
+
+@mcp.tool()
+async def radarr_explain_rejections(movie_id: int) -> dict:
+    """Run a live interactive search without grabbing. Count the top 20 rejection
+    reasons across all releases. A release can have several reasons. A non-rejected
+    release is not guaranteed to be downloaded."""
+    if movie_id <= 0:
+        raise ValueError("Supply a positive movie ID")
+    client = _require(config.RADARR, "Radarr")
+    results = await client.get("release", params={"movieId": movie_id})
+    return _rejection_summary(results)
