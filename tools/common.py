@@ -6,6 +6,7 @@ The `_*` helpers here are imported by the per-service tool modules.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from math import ceil
 from time import monotonic
 
@@ -164,4 +165,27 @@ async def stack_health(detailed: bool = False) -> dict:
         "arr_mcp_version": __version__,
         **{name: result if detailed else result["status"]
            for name, result in zip(services, results)},
+    }
+
+
+def _rejection_summary(releases: list[dict]) -> dict:
+    """Count each reason at most once per release, before display truncation."""
+    reasons = Counter()
+    rejected = unknown = temporary = 0
+    for release in releases:
+        if release.get("temporarilyRejected"):
+            temporary += 1
+        messages = {msg.strip() for msg in release.get("rejections") or [] if msg and msg.strip()}
+        if messages or release.get("rejected") is True or release.get("temporarilyRejected"):
+            rejected += 1
+            reasons.update(messages or {"No reason supplied"})
+        elif release.get("rejected") is not False:
+            unknown += 1
+    ranked = sorted(reasons.items(), key=lambda pair: (-pair[1], pair[0]))
+    return {
+        "total": len(releases), "rejected": rejected, "unknown": unknown,
+        "temporarilyRejected": temporary,
+        "notRejected": len(releases) - rejected - unknown,
+        "reasons": [{"reason": reason, "releases": count} for reason, count in ranked[:20]],
+        "omittedReasons": max(0, len(ranked) - 20),
     }

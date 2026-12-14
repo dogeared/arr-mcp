@@ -247,6 +247,7 @@ description, which your MCP client shows to the model.
 | `sonarr_delete_series` | `series_id`, `delete_files`?, `confirm`? | guarded write | Remove a series from Sonarr, optionally deleting its files. |
 | `sonarr_monitor_season` | `series_id`, `season_number`, `monitored` | write | (Un)monitor a whole SEASON of a series. |
 | `sonarr_interactive_search` | `episode_id`, `limit`? | read | Interactive/manual release search for one episode . |
+| `sonarr_explain_rejections` | `episode_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `sonarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from sonarr_interactive_search. |
 | `sonarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Sonarr download queue by queue id. |
 | `sonarr_history` | `series_id`?, `limit`? | read | Recent Sonarr history (grabs, imports, deletions). |
@@ -263,6 +264,7 @@ description, which your MCP client shows to the model.
 | `radarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
 | `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |
 | `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
+| `radarr_explain_rejections` | `movie_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
 | `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
 | `radarr_root_folders` | none | read | List Radarr root folders  as [{id, path, freeSpace}]. |

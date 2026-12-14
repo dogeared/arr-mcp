@@ -11,6 +11,7 @@ from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
+from tools.common import _rejection_summary
 from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _brief_series, _is_stuck, _require
 
 
@@ -675,3 +676,15 @@ async def sonarr_add_release_profile(
         return preview
     r = await client.post("releaseprofile", json=payload)
     return {"action": "created", "id": r.get("id"), "profile": r}
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def sonarr_explain_rejections(episode_id: int) -> dict:
+    """Run a live interactive search without grabbing. Count the top 20 rejection
+    reasons across all releases. A release can have several reasons. A non-rejected
+    release is not guaranteed to be downloaded."""
+    if episode_id <= 0:
+        raise ValueError("Supply a positive episode ID")
+    client = _require(config.SONARR, "Sonarr")
+    results = await client.get("release", params={"episodeId": episode_id})
+    return _rejection_summary(results)
