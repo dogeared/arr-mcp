@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Repeated API calls reuse service connections. Pools close when the MCP server shuts down.
 ## [6.3.6] - 2026-12-13
 
 ### Changed
