@@ -66,3 +66,36 @@ def test_version_is_semver():
 def test_records_handles_list_and_envelope(data, rows):
     from tools.common import _records
     assert _records(data) == rows
+
+
+async def test_health_details(mock_http, monkeypatch):
+    monkeypatch.setattr(config, "ALL_SERVICES", {
+        "sonarr": config.SONARR, "radarr": config.RADARR, "bazarr": None,
+    })
+    mock_http.get("http://sonarr.test/api/v3/system/status").respond(status_code=401, text="secret")
+    mock_http.get("http://radarr.test/api/v3/system/status").respond(json={})
+    result = await stack_health(detailed=True)
+    assert result["sonarr"]["reason"] == "authentication_failed" and "secret" not in str(result)
+    assert result["radarr"]["latency_ms"] >= 0 and result["radarr"]["status"] == "up"
+    assert result["bazarr"] == {"status": "not_configured"}
+
+
+async def test_health_concurrent_and_deadline(monkeypatch):
+    import asyncio
+    from tools import common
+    started = asyncio.Event()
+
+    async def fast(path):
+        await started.wait()
+
+    async def slow(path):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(config, "ALL_SERVICES", {"first": config.SONARR, "second": config.RADARR})
+    monkeypatch.setattr(config.SONARR, "get", fast)
+    monkeypatch.setattr(config.RADARR, "get", slow)
+    monkeypatch.setattr(common, "HEALTH_TIMEOUT", 0.1)
+    result = await stack_health(detailed=True)
+    assert result["first"]["status"] == "up"
+    assert result["second"]["reason"] == "timeout"
