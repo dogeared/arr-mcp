@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **73 tools** covering day-to-day media management: health checks, library
+- **89 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -57,7 +57,7 @@ results.
   tools return a clear "not configured" error.
 - **Streamable HTTP transport** (what remote MCP connectors use) with a
   required bearer token, compared in constant time.
-- **Small and dependency-light**: `mcp`, `httpx` and `uvicorn`. Runs as a
+- **Small and dependency-light**: `mcp`, `httpx`, `PyYAML` and `uvicorn`. Runs as a
   non-root user in a slim Python container.
 
 ## Requirements
@@ -105,6 +105,9 @@ python server.py
 
 ## Configuration
 
+To shorten the catalog, set `MCP_CONFIGURED_ONLY=true` to omit services without credentials. To select specific services, use `MCP_ENABLED_SERVICES=sonarr,radarr`. Excluded services appear as unconfigured in stack_health. Bazarr episode downloads and sync also require Sonarr. Use `MCP_DISABLED_TOOLS=sonarr_delete_series,radarr_delete_movie` to omit individual tools. Names are exact and case-sensitive. Restart to apply. These catalog filters are not a substitute for service permissions.
+
+
 All configuration is through environment variables, normally kept in `.env`
 (git-ignored and docker-ignored). `config.example.env` is a commented template.
 
@@ -121,13 +124,23 @@ All configuration is through environment variables, normally kept in `.env`
 | `PROWLARR_URL` / `PROWLARR_API_KEY` | no | – | Prowlarr base URL and API key. |
 | `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
+| `SEERR_URL` / `SEERR_API_KEY` | no | – | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
+| `PLEX_URL` / `PLEX_TOKEN` | no | – | Plex Media Server root URL and access token |
+| `EMBY_URL` / `EMBY_API_KEY` | no | – | Emby server root and API key |
+| `RECYCLARR_CONFIG` | no | – | A trusted local YAML configuration path |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
 on a shared network, or `host.docker.internal` for something running on the
 Docker host itself (the compose file maps that name for you). Don't include an
 `/api` suffix; the server adds the right prefix per app.
+
+### Multiple Sonarr or Radarr servers
+
+Set `RADARR_INSTANCES=4k,hd` with `RADARR_4K_URL`, `RADARR_4K_API_KEY` and the corresponding HD pair. Use the same pattern for Sonarr. Names use lowercase letters, digits and underscores. The existing URL and key are the reserved `default` instance.
+
+All Sonarr and Radarr tools in the table below also accept `instance`. Reads default to the original server. With named servers enabled, write-capable tools require an explicit instance even for previews. Use the same instance for lookup, preview and confirmation. Supply the returned `preview_instance` along with `instance` on confirmation to catch accidental changes. This is a consistency check, not proof of approval. IDs are local to each server. Bazarr and stack health still use the original servers.
 
 ### Finding API keys
 
@@ -139,6 +152,12 @@ Docker host itself (the compose file maps that name for you). Don't include an
 | Jellyfin | Dashboard → API Keys → **+** (create one named e.g. `arr-mcp`) |
 
 ## Connecting an MCP client
+
+### Local stdio clients
+
+Set the command to the absolute path of your virtualenv Python and the arguments to `["/absolute/path/to/arr-mcp/server.py", "--stdio"]`. Supply service URLs and keys in the client environment. This mode opens no HTTP port and uses no bearer token. Only use it with a trusted local client that can access those credentials. The default HTTP mode is unchanged.
+
+### Remote HTTP clients
 
 The MCP endpoint is `http(s)://<host>:<port>/mcp` and every request must carry
 `Authorization: Bearer <MCP_AUTH_TOKEN>`.
@@ -210,19 +229,20 @@ description, which your MCP client shows to the model.
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `stack_health` | none | read | Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+| `stack_health` | `detailed`? | read | Set `detailed=True` for latency and failure reasons. Each service has five seconds to respond. Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+| `stack_trace_request` | `request_id` | read | Match a Seerr request to the configured library, up to 20 queue rows and Jellyfin by TMDB or TVDB ID. A TV match is series-wide. Jellyfin stops at the first match or reports an incomplete scan after 40 pages. Check instance and edition separately. |
 
 #### Sonarr (TV)
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `sonarr_health` | none | read | Sonarr's own health-check warnings/errors (indexers, download clients, disk space, etc.). Empty list means Sonarr reports itself healthy. |
-| `sonarr_series` | `query`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
+| `sonarr_series` | `query`?, `offset`?, `limit`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
 | `sonarr_series_detail` | `series_id` | read | Full detail for one series, plus a per-season have/total breakdown. |
 | `sonarr_missing_episodes` | `series_id` | read | Monitored, already-aired episodes for a series that have no file yet — i.e. the gaps. Returns season/episode/title/airDate. |
 | `sonarr_search_episodes` | `episode_ids` | write | Trigger an indexer search for specific episodes by episodeId (get IDs from sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match. |
 | `sonarr_search_season` | `series_id`, `season_number` | write | Trigger a full-season search (prefers season packs) for one season. WRITE ACTION: may grab a season pack and queue downloads. |
-| `sonarr_queue` | `only_stuck`? | read | Current Sonarr download queue (brief). `only_stuck=True` returns just the failed/warning items — useful for spotting imports that need attention. |
+| `sonarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
 | `sonarr_blocklist_clear` | `series_id` | write | Clear ALL blocklist entries for one series so previously-failed releases can be re-grabbed.  Scoped to the given series only. |
 | `sonarr_lookup` | `term` | read | Search for a series to add (TVDB lookup by name). Read-only; does not add. |
 | `sonarr_episode_files` | `series_id`, `season`? | read | Per-episode file inventory for a series . Optionally one `season`. |
@@ -237,6 +257,7 @@ description, which your MCP client shows to the model.
 | `sonarr_delete_series` | `series_id`, `delete_files`?, `confirm`? | guarded write | Remove a series from Sonarr, optionally deleting its files. |
 | `sonarr_monitor_season` | `series_id`, `season_number`, `monitored` | write | (Un)monitor a whole SEASON of a series. |
 | `sonarr_interactive_search` | `episode_id`, `limit`? | read | Interactive/manual release search for one episode . |
+| `sonarr_explain_rejections` | `episode_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `sonarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from sonarr_interactive_search. |
 | `sonarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Sonarr download queue by queue id. |
 | `sonarr_history` | `series_id`?, `limit`? | read | Recent Sonarr history (grabs, imports, deletions). |
@@ -248,13 +269,15 @@ description, which your MCP client shows to the model.
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `radarr_health` | none | read | Radarr health-check warnings/errors. Empty list means healthy. |
-| `radarr_movies` | `query`?, `missing_only`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
+| `radarr_movies` | `query`?, `missing_only`?, `offset`?, `limit`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
 | `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
-| `radarr_queue` | `only_stuck`? | read | Current Radarr download queue (brief). `only_stuck=True` filters to failed/warning items. |
-| `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. |
+| `radarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
+| `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |
 | `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
+| `radarr_explain_rejections` | `movie_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
 | `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
+| `radarr_analyze_quality_profile` | `profile_id` | read | Explain allowed qualities, upgrade settings, nonzero scores and unreachable minimums. |
 | `radarr_root_folders` | none | read | List Radarr root folders  as [{id, path, freeSpace}]. |
 | `radarr_tags` | none | read | List Radarr tags  as [{id, label}]. |
 | `radarr_add_tag` | `label` | write | Create a new Radarr tag.  Returns the created {id, label}. |
@@ -272,7 +295,7 @@ description, which your MCP client shows to the model.
 |---|---|---|---|
 | `prowlarr_health` | none | read | Prowlarr health-check warnings/errors. Empty list means healthy. |
 | `prowlarr_indexers` | none | read | List configured indexers with their enabled state. |
-| `prowlarr_test_indexers` | none | read | Test every configured indexer and report which pass vs fail. |
+| `prowlarr_test_indexers` | none | write | Test every configured indexer and report which pass vs fail. |
 | `prowlarr_set_indexer` | `indexer_id`, `enable` | write | Enable or disable ONE indexer by id (ids from prowlarr_indexers). |
 | `prowlarr_indexer_detail` | `indexer_id` | read | Full detail for one indexer : id, name, enable, protocol, priority, and a brief view of its configured fields (name -> value). |
 | `prowlarr_search` | `query`, `limit`? | read | Search across all enabled indexers via Prowlarr . |
@@ -294,9 +317,14 @@ description, which your MCP client shows to the model.
 
 #### Jellyseerr (requests)
 
+For [Seerr](https://docs.seerr.dev/migration-guide/), set both `SEERR_URL` and `SEERR_API_KEY`. This pair takes precedence over the Jellyseerr variables. Leave both blank to use the existing settings. The `jellyseerr_*` names and health key stay the same.
+
+
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `jellyseerr_requests` | `filter`?, `take`? | read | Recent media requests. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_requests` | `filter`?, `take`?, `requested_by`? | read | Recent media requests. Use `requested_by` for a Seerr user ID. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_create_request` | `media_type`, `tmdb_id`, `seasons`?, `is_4k`?, `confirm`? | guarded write | Request a movie or explicit TV seasons as the API user. May start downloads. |
+| `jellyseerr_retry_request` | `request_id`, `confirm`? | guarded write | Retry a failed request on Seerr. Other states return HTTP 409. |
 | `jellyseerr_request_detail` | `request_id` | read | Full detail for one media request . |
 | `jellyseerr_update_request` | `request_id`, `action`, `confirm`? | guarded write | Approve or decline a media request. |
 | `jellyseerr_media_search` | `query`, `limit`? | read | Search Jellyseerr for media . |
@@ -313,6 +341,39 @@ description, which your MCP client shows to the model.
 | `jellyfin_missing_images` | `item_type`?, `image_type`?, `limit`? | read | Find library items missing artwork — the usual cause of a blank tile . |
 | `jellyfin_refresh_item` | `item_id`?, `series_name`?, `replace_images`?, `replace_metadata`?, `action`?, `season`?, `image_url`?, `provider`?, `limit`?, `confirm`? | guarded write | Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters. |
 | `jellyfin_refresh_missing` | `item_type`?, `image_type`?, `replace_images`?, `max_items`?, `confirm`? | guarded write | Find every item missing the requested artwork and refresh them in bulk. |
+
+#### qBittorrent
+
+Set `QBITTORRENT_URL`, `QBITTORRENT_USERNAME` and `QBITTORRENT_PASSWORD` for the Web UI. Use a trusted connection with Web UI authentication enabled and a matching Web UI port. The server logs in for each call and attempts to log out afterward.
+
+| Tool | Arguments | Access | Description |
+|---|---|---|---|
+| `qbittorrent_queue` | `state`?, `limit`?, `offset`? | read | Inspect progress, stalled downloads or errors. Match the hash to the manager download ID. |
+#### SABnzbd
+Set `SABNZBD_URL` to the web root and `SABNZBD_API_KEY` to the full API key. The tool only requests queue or history data.
+| `sabnzbd_jobs` | `view`?, `limit`?, `offset`? | read | Inspect the queue or history. Match nzo_id to the manager download ID. |
+#### Lidarr
+Set `LIDARR_URL` and `LIDARR_API_KEY` to enable read-only music library browsing and a stack_health reachability check.
+| `lidarr_artists` | `query`?, `limit`?, `offset`? | read | Filter tracked artists by name. |
+| `lidarr_albums` | `artist_id`, `limit`?, `offset`? | read | Show albums and track counts. |
+#### Tautulli 2.18+
+Set `TAUTULLI_URL` and `TAUTULLI_API_KEY` to enable this read tool.
+| `tautulli_activity` | none | read | Show stream counts, bandwidth and transcode totals without viewer identities. |
+#### NZBGet
+Set `NZBGET_URL`, `NZBGET_USERNAME` and `NZBGET_PASSWORD` to enable this read tool.
+| `nzbget_queue` | `limit`?, `offset`? | read | Inspect download groups, sizes and remaining work. |
+#### Cleanuparr
+Set `CLEANUPARR_URL` and `CLEANUPARR_API_KEY` to enable this read tool.
+| `cleanuparr_events` | `page`?, `limit`? | read | Review recent cleanup events, strike counts, reasons and dry runs. |
+#### Plex Media Server
+Set `PLEX_URL` and `PLEX_TOKEN` to enable this read tool.
+| `plex_sessions` | `limit`? | read | Summarize current playback, transcodes and buffering without viewer or network identifiers. |
+#### Emby
+Set `EMBY_URL` and `EMBY_API_KEY` to enable this read tool.
+| `emby_sessions` | `limit`? | read | Summarize active playback and transcoding. Use the server root without the /emby suffix. |
+#### Recyclarr
+Set `RECYCLARR_CONFIG` to one trusted local YAML file up to 1 MiB. For Docker, mount only that file read-only. Instance names are visible. Includes, YAML merge keys and secrets are never resolved. Mount with `- ./recyclarr.yml:/config/recyclarr.yml:ro` under volumes and allow the container user to read it.
+| `recyclarr_config` | none | read | Count directly configured profiles, format entries and includes. This cannot confirm sync status. |
 
 ### Guarded-write flow
 
@@ -341,6 +402,11 @@ Good MCP clients show you the preview and ask before making the second call.
 - "Set up Radarr to avoid Dolby Vision releases."
 
 ## Security model
+
+Set `MCP_READ_ONLY=true` and restart for a server that only registers reviewed read tools. Direct calls to writes also fail. Mixed tools such as `radarr_custom_formats` and live Prowlarr indexer tests are omitted entirely. Reads can still expose private library data and run live indexer searches. Keep authentication enabled.
+
+Tool output masking covers common credential fields and configured literal keys, including every `*_API_KEY`, `*_PASSWORD` and `*_TOKEN` setting. Values shorter than eight characters are masked only on exact matches to avoid corrupting ordinary text. Use long random keys. This is not a guarantee against arbitrary secrets in free text or logs.
+
 
 - **Authentication.** A single bearer token protects the endpoint. Use a long
   random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
@@ -393,6 +459,10 @@ Tests use [respx](https://lundberg.github.io/respx/) to fake every HTTP call,
 so they never touch a real server. CI runs them on Python 3.11, 3.12 and 3.13,
 checks the changelog has an entry for the current version, and builds the
 Docker image.
+
+### Optional live contract tests
+
+Point `ARR_TEST_SONARR_URL` and `ARR_TEST_SONARR_API_KEY` at a disposable Sonarr instance. Use `ARR_TEST_RADARR_URL` and `ARR_TEST_RADARR_API_KEY` for Radarr. Run `pytest tests/test_live_contracts.py`. Only configured test services receive requests. These tests use GET only and can read the full library. Avoid production data because assertion failures may include response details.
 
 ### Project layout
 

@@ -41,3 +41,15 @@ async def test_write_503(mock_http):
     with pytest.raises(ToolError) as err:
         await mcp.call_tool("radarr_search_movies", {"movie_ids": [1]})
     assert not json.loads(str(err.value))["retryable"]
+
+
+async def test_http_error_with_secret_in_message_is_still_classified(mock_http):
+    # The redaction wrapper must not turn HTTP failures into plain ValueErrors,
+    # or the classification (which never includes the URL) would be skipped.
+    import config
+    mock_http.get("http://radarr.test/api/v3/movie").mock(
+        side_effect=httpx.ConnectError(f"failed apikey={config.RADARR.key}"))
+    with pytest.raises(ToolError) as err:
+        await mcp.call_tool("radarr_movies", {})
+    assert config.RADARR.key not in str(err.value)
+    assert json.loads(str(err.value)) == {"status": None, "category": "connection", "retryable": True}
