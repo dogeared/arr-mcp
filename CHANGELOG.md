@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- cleanuparr_events surfaces strikes, deletion reasons and dry runs without exposing event logs.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
