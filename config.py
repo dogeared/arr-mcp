@@ -84,3 +84,26 @@ ALL_SERVICES = {
     "bazarr": BAZARR,
     "jellyfin": JELLYFIN,
 }
+
+# An explicit service list also limits what stack_health can contact.
+MCP_ENABLED_SERVICES = set(_csv("MCP_ENABLED_SERVICES"))
+if os.getenv("MCP_ENABLED_SERVICES", "").strip() and not MCP_ENABLED_SERVICES:
+    raise ValueError("MCP_ENABLED_SERVICES requires at least one service")
+if MCP_ENABLED_SERVICES - ALL_SERVICES.keys():
+    raise ValueError("Unknown name in MCP_ENABLED_SERVICES")
+MCP_DISABLED_TOOLS = set(_csv("MCP_DISABLED_TOOLS"))
+if MCP_ENABLED_SERVICES:
+    for _name in ALL_SERVICES.keys() - MCP_ENABLED_SERVICES:
+        globals()[_name.upper()] = None
+        ALL_SERVICES[_name] = None
+MCP_CONFIGURED_ONLY = _bool("MCP_CONFIGURED_ONLY")
+
+
+def _read_only() -> bool:
+    raw = os.getenv("MCP_READ_ONLY", "").strip().lower()
+    if raw not in ("", "0", "no", "false", "off", "1", "true", "yes", "on"):
+        raise ValueError("MCP_READ_ONLY must be true or false")
+    return _bool("MCP_READ_ONLY")
+
+
+MCP_READ_ONLY = _read_only()
