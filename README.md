@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **73 tools** covering day-to-day media management: health checks, library
+- **74 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -313,6 +313,14 @@ description, which your MCP client shows to the model.
 | `jellyfin_missing_images` | `item_type`?, `image_type`?, `limit`? | read | Find library items missing artwork — the usual cause of a blank tile . |
 | `jellyfin_refresh_item` | `item_id`?, `series_name`?, `replace_images`?, `replace_metadata`?, `action`?, `season`?, `image_url`?, `provider`?, `limit`?, `confirm`? | guarded write | Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters. |
 | `jellyfin_refresh_missing` | `item_type`?, `image_type`?, `replace_images`?, `max_items`?, `confirm`? | guarded write | Find every item missing the requested artwork and refresh them in bulk. |
+
+#### SABnzbd
+
+Set `SABNZBD_URL` to the web root and `SABNZBD_API_KEY` to the full API key. The tool only requests queue or history data.
+
+| Tool | Arguments | Access | Description |
+|---|---|---|---|
+| `sabnzbd_jobs` | `view`?, `limit`?, `offset`? | read | Inspect the queue or history. Match nzo_id to the manager download ID. |
 
 ### Guarded-write flow
 

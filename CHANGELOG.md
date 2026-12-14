@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- sabnzbd_jobs shows queue progress and recent job outcomes.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
