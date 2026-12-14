@@ -1,3 +1,8 @@
+import asyncio
+import json
+import logging
+from time import monotonic
+
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -14,4 +19,30 @@ def _transport_security() -> TransportSecuritySettings:
     )
 
 
-mcp = FastMCP("arr-mcp", transport_security=_transport_security())
+_calls = logging.getLogger("arr_mcp.calls")
+if config.MCP_LOG_CALLS:
+    _calls.addHandler(logging.StreamHandler())
+    _calls.propagate = False
+    _calls.setLevel(logging.INFO)
+
+
+class LoggedMCP(FastMCP):
+    async def call_tool(self, name, arguments):
+        if not config.MCP_LOG_CALLS:
+            return await super().call_tool(name, arguments)
+        start = monotonic()
+        outcome = "exception"
+        try:
+            result = await super().call_tool(name, arguments)
+            outcome = "returned"
+            return result
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
+        finally:
+            _calls.info(json.dumps({
+                "event": "mcp_call", "tool": name if self._tool_manager.get_tool(name) else "unknown",
+                "outcome": outcome, "elapsed_ms": round((monotonic() - start) * 1000),
+            }))
+
+mcp = LoggedMCP("arr-mcp", transport_security=_transport_security())

@@ -72,3 +72,5 @@ ALL_SERVICES = {
     "bazarr": BAZARR,
     "jellyfin": JELLYFIN,
 }
+
+MCP_LOG_CALLS = _bool("MCP_LOG_CALLS")

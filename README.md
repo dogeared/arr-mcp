@@ -367,6 +367,9 @@ rather than a public issue.
 
 ## Troubleshooting
 
+Set `MCP_LOG_CALLS=true` to log one JSON message per call with its registered tool name, elapsed milliseconds and whether it returned or raised an exception. Returned results can include previews or application errors. These messages omit arguments and results. HTTP access logs are separate.
+
+
 | Symptom | Likely cause |
 |---|---|
 | Container exits with `MCP_AUTH_TOKEN is empty` | Set the token in `.env` (see Quick start). |
