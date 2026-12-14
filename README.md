@@ -140,6 +140,12 @@ Docker host itself (the compose file maps that name for you). Don't include an
 
 ## Connecting an MCP client
 
+### Local stdio clients
+
+Set the command to the absolute path of your virtualenv Python and the arguments to `["/absolute/path/to/arr-mcp/server.py", "--stdio"]`. Supply service URLs and keys in the client environment. This mode opens no HTTP port and uses no bearer token. Only use it with a trusted local client that can access those credentials. The default HTTP mode is unchanged.
+
+### Remote HTTP clients
+
 The MCP endpoint is `http(s)://<host>:<port>/mcp` and every request must carry
 `Authorization: Bearer <MCP_AUTH_TOKEN>`.
 
