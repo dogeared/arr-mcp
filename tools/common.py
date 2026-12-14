@@ -5,8 +5,13 @@ The `_*` helpers here are imported by the per-service tool modules.
 """
 from __future__ import annotations
 
+import asyncio
 from math import ceil
+from time import monotonic
 
+import httpx
+
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -107,15 +112,41 @@ def _brief_release(r: dict) -> dict:
 # ============================================================================
 # HEALTH / OVERVIEW
 # ============================================================================
-@mcp.tool()
-async def stack_health() -> dict:
-    """Ping every configured service and report which are up. Cheap and safe;
-    use this first to confirm the stack is reachable before other calls.
-    Also reports this server's own version under `arr_mcp_version`."""
-    out: dict = {"arr_mcp_version": __version__}
-    for name, client in config.ALL_SERVICES.items():
-        if client is None:
-            out[name] = "not_configured"
-        else:
-            out[name] = "up" if await client.ping() else "DOWN"
-    return out
+HEALTH_TIMEOUT = 5.0
+
+
+async def _probe(client) -> dict:
+    if client is None:
+        return {"status": "not_configured"}
+    start = monotonic()
+    result = {"status": "DOWN"}
+    try:
+        async with asyncio.timeout(HEALTH_TIMEOUT):
+            await client.get(client.status_path)
+        result["status"] = "up"
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        result["reason"] = "authentication_failed" if code in (401, 403) else f"http_{code}"
+    except (TimeoutError, httpx.TimeoutException):
+        result["reason"] = "timeout"
+    except httpx.RequestError:
+        result["reason"] = "connection_failed"
+    except Exception:
+        result["reason"] = "unexpected_response"
+    result["latency_ms"] = round((monotonic() - start) * 1000)
+    return result
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def stack_health(detailed: bool = False) -> dict:
+    """Check service reachability concurrently, with a five-second deadline per service.
+    Use this first to check the stack. Includes the server version in arr_mcp_version.
+    Set detailed=True for latency and failure reasons. A successful status check
+    does not guarantee permission to call every endpoint."""
+    services = config.ALL_SERVICES
+    results = await asyncio.gather(*(_probe(c) for c in services.values()))
+    return {
+        "arr_mcp_version": __version__,
+        **{name: result if detailed else result["status"]
+           for name, result in zip(services, results)},
+    }
