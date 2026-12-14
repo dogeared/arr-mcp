@@ -44,3 +44,23 @@ async def test_direct_registration_and_bazarr_dependency(monkeypatch):
                  "bazarr_movie_subtitle_search"):
         app.add_tool(lambda: None, name=name)
     assert [t.name for t in await app.list_tools()] == ["bazarr_movie_subtitle_search"]
+
+
+def test_read_only_and_catalog_filters_combine():
+    """Both policies must allow a tool, and write tools hidden by read-only
+    mode still count as known names for MCP_DISABLED_TOOLS validation."""
+    subprocess.run([sys.executable, "-c", """
+import asyncio
+from server import mcp
+
+async def check():
+    tools = {t.name for t in await mcp.list_tools()}
+    assert "sonarr_queue" in tools
+    assert "sonarr_series" not in tools
+    assert "sonarr_delete_series" not in tools
+    assert not any(n.startswith("radarr_") for n in tools)
+
+asyncio.run(check())
+"""], check=True, env={**os.environ, "MCP_READ_ONLY": "true",
+                      "MCP_ENABLED_SERVICES": "sonarr",
+                      "MCP_DISABLED_TOOLS": "sonarr_series,sonarr_delete_series"})

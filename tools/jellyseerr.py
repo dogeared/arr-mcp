@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -12,7 +13,7 @@ from tools.common import _records, _require
 # ============================================================================
 # JELLYSEERR (Requests) — existing tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyseerr_requests(filter: str = "all", take: int = 30) -> Any:
     """Recent media requests. `filter` is one of Jellyseerr's filters
     (all, pending, approved, available, processing, unavailable, failed)."""
@@ -24,13 +25,13 @@ async def jellyseerr_requests(filter: str = "all", take: int = 30) -> Any:
 # ============================================================================
 # JELLYSEERR (Requests) — new management tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyseerr_request_detail(request_id: int) -> Any:
     """Full detail for one media request (READ-ONLY)."""
     return await _require(config.JELLYSEERR, "Jellyseerr").get(f"request/{request_id}")
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def jellyseerr_update_request(
     request_id: int, action: str, confirm: bool = False
 ) -> dict:
@@ -56,7 +57,7 @@ async def jellyseerr_update_request(
     return {"action": action, "requestId": request_id, "result": r}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyseerr_media_search(query: str, limit: int = 20) -> dict:
     """Search Jellyseerr for media (READ-ONLY).
 
@@ -80,7 +81,7 @@ async def jellyseerr_media_search(query: str, limit: int = 20) -> dict:
     return {"count": len(out), "results": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyseerr_issues(limit: int = 20) -> Any:
     """List reported issues in Jellyseerr (READ-ONLY)."""
     return await _require(config.JELLYSEERR, "Jellyseerr").get(
@@ -88,7 +89,7 @@ async def jellyseerr_issues(limit: int = 20) -> Any:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def jellyseerr_delete_request(request_id: int, confirm: bool = False) -> dict:
     """Delete a media request from Jellyseerr.
 

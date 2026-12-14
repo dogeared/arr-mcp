@@ -213,14 +213,14 @@ description, which your MCP client shows to the model.
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `stack_health` | none | read | Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+| `stack_health` | `detailed`? | read | Set `detailed=True` for latency and failure reasons. Each service has five seconds to respond. Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
 
 #### Sonarr (TV)
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `sonarr_health` | none | read | Sonarr's own health-check warnings/errors (indexers, download clients, disk space, etc.). Empty list means Sonarr reports itself healthy. |
-| `sonarr_series` | `query`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
+| `sonarr_series` | `query`?, `offset`?, `limit`? | read | List tracked TV series (brief: id, title, monitored, have/total counts). Optional `query` filters by case-insensitive substring of the title. |
 | `sonarr_series_detail` | `series_id` | read | Full detail for one series, plus a per-season have/total breakdown. |
 | `sonarr_missing_episodes` | `series_id` | read | Monitored, already-aired episodes for a series that have no file yet — i.e. the gaps. Returns season/episode/title/airDate. |
 | `sonarr_search_episodes` | `episode_ids` | write | Trigger an indexer search for specific episodes by episodeId (get IDs from sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match. |
@@ -251,10 +251,10 @@ description, which your MCP client shows to the model.
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
 | `radarr_health` | none | read | Radarr health-check warnings/errors. Empty list means healthy. |
-| `radarr_movies` | `query`?, `missing_only`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
+| `radarr_movies` | `query`?, `missing_only`?, `offset`?, `limit`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
 | `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
 | `radarr_queue` | `only_stuck`? | read | Current Radarr download queue (brief). `only_stuck=True` filters to failed/warning items. |
-| `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. |
+| `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |
 | `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
 | `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
@@ -275,7 +275,7 @@ description, which your MCP client shows to the model.
 |---|---|---|---|
 | `prowlarr_health` | none | read | Prowlarr health-check warnings/errors. Empty list means healthy. |
 | `prowlarr_indexers` | none | read | List configured indexers with their enabled state. |
-| `prowlarr_test_indexers` | none | read | Test every configured indexer and report which pass vs fail. |
+| `prowlarr_test_indexers` | none | write | Test every configured indexer and report which pass vs fail. |
 | `prowlarr_set_indexer` | `indexer_id`, `enable` | write | Enable or disable ONE indexer by id (ids from prowlarr_indexers). |
 | `prowlarr_indexer_detail` | `indexer_id` | read | Full detail for one indexer : id, name, enable, protocol, priority, and a brief view of its configured fields (name -> value). |
 | `prowlarr_search` | `query`, `limit`? | read | Search across all enabled indexers via Prowlarr . |
@@ -344,6 +344,9 @@ Good MCP clients show you the preview and ask before making the second call.
 - "Set up Radarr to avoid Dolby Vision releases."
 
 ## Security model
+
+Set `MCP_READ_ONLY=true` and restart for a server that only registers reviewed read tools. Direct calls to writes also fail. Mixed tools such as `radarr_custom_formats` and live Prowlarr indexer tests are omitted entirely. Reads can still expose private library data and run live indexer searches. Keep authentication enabled.
+
 
 - **Authentication.** A single bearer token protects the endpoint. Use a long
   random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
