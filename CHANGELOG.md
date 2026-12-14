@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Sonarr skips the whole deletion if any episode file cannot be verified, and reports which IDs need attention.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed

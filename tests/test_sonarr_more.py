@@ -74,14 +74,32 @@ async def test_episode_files_inventory(mock_http):
     assert (await sonarr.sonarr_episode_files(3, season=2))["count"] == 1
 
 
-async def test_delete_episode_files_confirm_and_lookup_error(mock_http):
-    mock_http.get(f"{BASE}/episodefile/1").respond(json={"path": "/tv/a.mkv"})
-    mock_http.get(f"{BASE}/episodefile/2").respond(status_code=404)
+@pytest.mark.parametrize("confirm", [False, True])
+@pytest.mark.parametrize("status, payload", [(404, {}), (200, []), (200, {"id": 2}), (200, {"id": 3, "path": "b"})])
+async def test_unverified_file_stops_entire_batch(mock_http, confirm, status, payload):
+    mock_http.get(f"{BASE}/episodefile/1").respond(json={"id": 1, "path": "/tv/a.mkv"})
+    mock_http.get(f"{BASE}/episodefile/2").respond(status_code=status, json=payload)
+    out = await sonarr.sonarr_delete_episode_files([1, 2], confirm=confirm)
+    assert out["action"] == ("error" if confirm else "preview")
+    assert out["unverifiedIds"] == [2] and out["count"] == 0
+    assert [c.request.method for c in mock_http.calls] == ["GET", "GET"]
+
+
+async def test_delete_verified_file_once(mock_http):
+    mock_http.get(f"{BASE}/episodefile/1").respond(json={"id": 1, "path": "/tv/a.mkv"})
     route = mock_http.delete(f"{BASE}/episodefile/bulk").respond(status_code=200)
-    out = await sonarr.sonarr_delete_episode_files([1, 2], confirm=True)
-    assert out["action"] == "deleted" and out["count"] == 2
-    assert out["files"][0]["path"] == "/tv/a.mkv" and "error" in out["files"][1]
-    assert json.loads(route.calls.last.request.content) == {"episodeFileIds": [1, 2]}
+    preview = await sonarr.sonarr_delete_episode_files([1, 1])
+    assert preview["count"] == 1 and not route.called
+    out = await sonarr.sonarr_delete_episode_files([1, 1], confirm=True)
+    assert out["action"] == "deleted" and out["count"] == 1
+    assert body(route) == {"episodeFileIds": [1]}
+
+
+@pytest.mark.parametrize("ids", [[], [0], [1, -1]])
+async def test_invalid_file_ids(mock_http, ids):
+    with pytest.raises(ValueError):
+        await sonarr.sonarr_delete_episode_files(ids, confirm=True)
+    assert not mock_http.calls
 
 
 async def test_monitor_episodes(mock_http):
