@@ -93,7 +93,8 @@ class _BearerAuth:
 @asynccontextmanager
 async def _service_clients():
     async with AsyncExitStack() as stack:
-        for service in config.ALL_SERVICES.values():
+        named = [*config.SONARR_INSTANCES.values(), *config.RADARR_INSTANCES.values()]
+        for service in [*config.ALL_SERVICES.values(), *named]:
             if service is not None:
                 await stack.enter_async_context(service.lifespan())
         yield

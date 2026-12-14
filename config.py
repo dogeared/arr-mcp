@@ -117,3 +117,21 @@ def _read_only() -> bool:
 
 
 MCP_READ_ONLY = _read_only()
+
+
+def _instances(service: str) -> dict[str, Arr]:
+    import re
+    clients = {}
+    for name in _csv(f"{service}_INSTANCES"):
+        if not re.fullmatch("[a-z0-9_]{1,32}", name) or name == "default" or name in clients:
+            raise ValueError(f"Invalid or duplicate name in {service}_INSTANCES")
+        prefix = f"{service}_{name.upper()}"
+        client = _client(f"{prefix}_URL", f"{prefix}_API_KEY", name=f"{service}:{name}")
+        if client is None:
+            raise ValueError(f"Set both {prefix}_URL and {prefix}_API_KEY")
+        clients[name] = client
+    return clients
+
+
+SONARR_INSTANCES = _instances("SONARR")
+RADARR_INSTANCES = _instances("RADARR")

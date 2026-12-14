@@ -273,3 +273,17 @@ async def _find_in_jellyfin(client, provider, external_id, movie):
         if not batch:
             return [] if total is None else "incomplete"
     return "incomplete"
+
+
+def _instance(label, default, named, instance, *, write=False):
+    if instance is None:
+        if write and named:
+            raise ValueError(f"Choose an explicit {label} instance, including 'default' for the original")
+        instance = "default"
+    if instance == "default":
+        if default is None and named:
+            raise ValueError(f"No default {label} instance. Choose from {sorted(named)}")
+        return _require(default, label)
+    if instance not in named:
+        raise ValueError(f"Unknown {label} instance. Named choices: {sorted(named)}")
+    return named[instance]
