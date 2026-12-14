@@ -110,8 +110,8 @@ All configuration is through environment variables, normally kept in `.env`
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `MCP_VIEWER_TOKEN` | Optional read access over HTTP | – |
-| `MCP_OPERATOR_TOKEN` | Optional read, add and search access over HTTP | – |
+| `MCP_VIEWER_TOKEN` | no | – | Optional read access over HTTP |
+| `MCP_OPERATOR_TOKEN` | no | – | Optional read, add and search access over HTTP |
 | `MCP_AUTH_TOKEN` | **yes** | – | Bearer token clients must send. The server refuses to start without it. |
 | `MCP_ALLOW_UNAUTHENTICATED` | no | `false` | Local development only: allow an empty `MCP_AUTH_TOKEN`. Never use this on a reachable host. |
 | `MCP_ALLOWED_HOSTS` | no | loopback only | Additional comma-separated Host values, including the port when sent. |
