@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.5.6] - 2026-12-14
+
 ### Added
 - radarr_analyze_quality_profile shows enabled qualities, upgrade rules and scoring problems without modifying profiles.
+
 ## [6.5.5] - 2026-12-14
 
 ### Added
@@ -239,7 +242,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.5.5...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.5.6...HEAD
+[6.5.6]: https://github.com/dogeared/arr-mcp/compare/v6.5.5...v6.5.6
 [6.5.5]: https://github.com/dogeared/arr-mcp/compare/v6.5.4...v6.5.5
 [6.5.4]: https://github.com/dogeared/arr-mcp/compare/v6.5.3...v6.5.4
 [6.5.3]: https://github.com/dogeared/arr-mcp/compare/v6.5.2...v6.5.3
