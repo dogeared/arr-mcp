@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import asyncio
 import urllib.parse
-from typing import Any, Optional
+from typing import Annotated, Any, Literal, Optional
+
+from pydantic import BeforeValidator
 
 from mcp_instance import mcp
 
@@ -213,6 +215,11 @@ async def jellyfin_pgs_scan(
 # tools sweep the library for items missing art and queue a provider refresh
 # (TMDB etc.) to fill it in. Refresh is Jellyfin's POST Items/{id}/Refresh action
 # endpoint (query params, empty body), fired via the token-only post_raw.
+ArtworkItems = Literal["movies", "series", "episodes", "both"]
+ArtworkType = Annotated[
+    Literal["primary", "backdrop", "any"],
+    BeforeValidator(lambda value: value.lower() if isinstance(value, str) else value),
+]
 _IMG_TYPE_MAP = {
     "movies": "Movie",
     "series": "Series",
@@ -248,8 +255,12 @@ async def _iter_items(client, include_types: str, page: int = 500, safety_cap: i
 
 
 async def _collect_missing(client, item_type: str, image_type: str):
-    include_types = _IMG_TYPE_MAP.get(item_type, "Movie,Series")
-    want = (image_type or "primary").lower()
+    if item_type not in _IMG_TYPE_MAP:
+        raise ValueError("Unknown Jellyfin item_type")
+    want = image_type.lower() if isinstance(image_type, str) else None
+    if want not in ("primary", "backdrop", "any"):
+        raise ValueError("Unknown Jellyfin image_type")
+    include_types = _IMG_TYPE_MAP[item_type]
     scanned = 0
     missing: list[dict] = []
     async for it in _iter_items(client, include_types):
@@ -299,8 +310,8 @@ async def _refresh_item(client, item_id: str, replace_images: bool, replace_meta
 
 @mcp.tool()
 async def jellyfin_missing_images(
-    item_type: str = "both",
-    image_type: str = "primary",
+    item_type: ArtworkItems = "both",
+    image_type: ArtworkType = "primary",
     limit: int = 1000,
 ) -> dict:
     """Find library items missing artwork — the usual cause of a blank tile (READ-ONLY).
@@ -469,8 +480,8 @@ async def _find_series(client, name: str):
 
 @mcp.tool()
 async def jellyfin_refresh_missing(
-    item_type: str = "both",
-    image_type: str = "primary",
+    item_type: ArtworkItems = "both",
+    image_type: ArtworkType = "primary",
     replace_images: bool = False,
     max_items: int = 300,
     confirm: bool = False,
