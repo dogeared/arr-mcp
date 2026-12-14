@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.7.3] - 2026-12-14
+
 ### Added
 - Set MCP_LOG_CALLS=true for tool names, timings and completion status without arguments or results.
+
 ## [6.7.2] - 2026-12-14
 
 ### Changed
@@ -309,7 +312,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.7.2...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.7.3...HEAD
+[6.7.3]: https://github.com/dogeared/arr-mcp/compare/v6.7.2...v6.7.3
 [6.7.2]: https://github.com/dogeared/arr-mcp/compare/v6.7.1...v6.7.2
 [6.7.1]: https://github.com/dogeared/arr-mcp/compare/v6.7.0...v6.7.1
 [6.7.0]: https://github.com/dogeared/arr-mcp/compare/v6.6.9...v6.7.0
