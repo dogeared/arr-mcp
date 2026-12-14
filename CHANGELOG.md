@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.3.5] - 2026-12-13
+
 ### Fixed
 - Movie and episode sync now explains missing subtitle paths before submitting a request Bazarr would reject.
+
 ## [6.3.4] - 2026-12-13
 
 ### Fixed
@@ -169,7 +172,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.4...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.5...HEAD
+[6.3.5]: https://github.com/dogeared/arr-mcp/compare/v6.3.4...v6.3.5
 [6.3.4]: https://github.com/dogeared/arr-mcp/compare/v6.3.3...v6.3.4
 [6.3.3]: https://github.com/dogeared/arr-mcp/compare/v6.3.2...v6.3.3
 [6.3.2]: https://github.com/dogeared/arr-mcp/compare/v6.3.1...v6.3.2
