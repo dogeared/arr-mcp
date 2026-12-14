@@ -83,6 +83,11 @@ class ArrMCP(FastMCP):
                 return
             if config.MCP_CONFIGURED_ONLY and config.ALL_SERVICES[service] is None:
                 return
+        elif service in config.EXTRA_SERVICES:
+            if enabled and service not in enabled:
+                return
+            if config.MCP_CONFIGURED_ONLY and not config.EXTRA_SERVICES[service]:
+                return
         if name in {"bazarr_download_episode_subtitle", "bazarr_sync_episode_subtitle"}:
             if (enabled and "sonarr" not in enabled) or (config.MCP_CONFIGURED_ONLY and not config.SONARR):
                 return

@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **79 tools** covering day-to-day media management: health checks, library
+- **80 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -332,6 +332,14 @@ For [Seerr](https://docs.seerr.dev/migration-guide/), set both `SEERR_URL` and `
 | `jellyfin_missing_images` | `item_type`?, `image_type`?, `limit`? | read | Find library items missing artwork — the usual cause of a blank tile . |
 | `jellyfin_refresh_item` | `item_id`?, `series_name`?, `replace_images`?, `replace_metadata`?, `action`?, `season`?, `image_url`?, `provider`?, `limit`?, `confirm`? | guarded write | Refresh a Jellyfin item's metadata/images, OR inspect & set per-SEASON posters. |
 | `jellyfin_refresh_missing` | `item_type`?, `image_type`?, `replace_images`?, `max_items`?, `confirm`? | guarded write | Find every item missing the requested artwork and refresh them in bulk. |
+
+#### qBittorrent
+
+Set `QBITTORRENT_URL`, `QBITTORRENT_USERNAME` and `QBITTORRENT_PASSWORD` for the Web UI. Use a trusted connection with Web UI authentication enabled and a matching Web UI port. The server logs in for each call and attempts to log out afterward.
+
+| Tool | Arguments | Access | Description |
+|---|---|---|---|
+| `qbittorrent_queue` | `state`?, `limit`?, `offset`? | read | Inspect progress, stalled downloads or errors. Match the hash to the manager download ID. |
 
 ### Guarded-write flow
 
