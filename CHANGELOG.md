@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Added regression coverage for authenticated HTTP initialization, discovery, tool calls and validation.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
