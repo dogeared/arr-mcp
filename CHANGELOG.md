@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Optionally hide unconfigured services, select services by name or exclude individual MCP tools at startup.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
