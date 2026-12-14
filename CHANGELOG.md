@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.6.9] - 2026-12-14
+
 ### Added
 - emby_sessions summarizes active playback without exposing file paths or viewer identities.
+
 ## [6.6.8] - 2026-12-14
 
 ### Added
@@ -289,7 +292,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.8...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.9...HEAD
+[6.6.9]: https://github.com/dogeared/arr-mcp/compare/v6.6.8...v6.6.9
 [6.6.8]: https://github.com/dogeared/arr-mcp/compare/v6.6.7...v6.6.8
 [6.6.7]: https://github.com/dogeared/arr-mcp/compare/v6.6.6...v6.6.7
 [6.6.6]: https://github.com/dogeared/arr-mcp/compare/v6.6.5...v6.6.6
