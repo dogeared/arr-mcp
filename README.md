@@ -110,6 +110,8 @@ All configuration is through environment variables, normally kept in `.env`
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
+| `MCP_VIEWER_TOKEN` | Optional read access over HTTP | – |
+| `MCP_OPERATOR_TOKEN` | Optional read, add and search access over HTTP | – |
 | `MCP_AUTH_TOKEN` | **yes** | – | Bearer token clients must send. The server refuses to start without it. |
 | `MCP_ALLOW_UNAUTHENTICATED` | no | `false` | Local development only: allow an empty `MCP_AUTH_TOKEN`. Never use this on a reachable host. |
 | `MCP_ALLOWED_HOSTS` | no | loopback only | Additional comma-separated Host values, including the port when sent. |
@@ -342,9 +344,11 @@ Good MCP clients show you the preview and ask before making the second call.
 
 ## Security model
 
-- **Authentication.** A single bearer token protects the endpoint. Use a long
-  random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
-  anyone with the token gets every tool.
+Optional HTTP roles use separate bearer tokens and MCP sessions at the same endpoint. Keep `MCP_AUTH_TOKEN` as the administrator. Set `MCP_VIEWER_TOKEN` for reviewed reads (including live searches and private library details) or `MCP_OPERATOR_TOKEN` for those reads plus adding movies and series and triggering automatic searches. Operators can initiate downloads. Neither role can delete media, change settings or approve requests. Use distinct, long random tokens and start a new session when changing roles. Viewer and operator access exclude Jellyfin sessions and interactive release searches.
+
+- **Authentication.** Each role has its own HTTP bearer token. Use a long
+  random value (48+ bytes) and rotate it if it leaks. The admin token grants all tools.
+  Role tokens require the admin token even in local development.
 - **Fail closed.** With `MCP_AUTH_TOKEN` empty the server exits at startup, and
   the middleware rejects every request even if launched another way.
   `MCP_ALLOW_UNAUTHENTICATED=true` is the explicit escape hatch for local
@@ -354,7 +358,7 @@ Good MCP clients show you the preview and ask before making the second call.
   passkeys, cookies, passwords) are not returned by `prowlarr_indexer_detail`,
   which shows values only for non-free-text fields.
 - **Blast radius.** Destructive and state-changing tools are guarded by
-  `confirm`. The token still grants the ability to delete media files (with
+  `confirm`. The admin token still grants the ability to delete media files (with
   `delete_files=true`), so treat it like an admin credential.
 - **Transport.** The server speaks plain HTTP. Put TLS in front of it (a tunnel
   or reverse proxy) for anything beyond your LAN.

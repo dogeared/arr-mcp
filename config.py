@@ -72,3 +72,6 @@ ALL_SERVICES = {
     "bazarr": BAZARR,
     "jellyfin": JELLYFIN,
 }
+
+MCP_VIEWER_TOKEN = os.getenv("MCP_VIEWER_TOKEN", "").strip()
+MCP_OPERATOR_TOKEN = os.getenv("MCP_OPERATOR_TOKEN", "").strip()
