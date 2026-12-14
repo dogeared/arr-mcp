@@ -32,7 +32,7 @@ def test_bool_parsing(monkeypatch):
 
 def test_all_services_configured_in_tests():
     assert set(config.ALL_SERVICES) == {
-        "sonarr", "radarr", "prowlarr", "jellyseerr", "bazarr", "jellyfin"
+        "lidarr", "sonarr", "radarr", "prowlarr", "jellyseerr", "bazarr", "jellyfin"
     }
     assert all(c is not None for c in config.ALL_SERVICES.values())
 

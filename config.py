@@ -38,6 +38,7 @@ def _client(
 # --- Services ---------------------------------------------------------------
 # Sonarr / Radarr / Prowlarr use the standard *arr scheme (X-Api-Key header).
 # Jellyseerr uses X-Api-Key on /api/v1. Bazarr uses X-API-KEY on /api.
+LIDARR = _client("LIDARR_URL", "LIDARR_API_KEY", "api/v1", name="Lidarr")
 SONARR = _client("SONARR_URL", "SONARR_API_KEY", "api/v3", name="Sonarr")
 RADARR = _client("RADARR_URL", "RADARR_API_KEY", "api/v3", name="Radarr")
 PROWLARR = _client("PROWLARR_URL", "PROWLARR_API_KEY", "api/v1", name="Prowlarr")
@@ -65,6 +66,7 @@ HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8787"))
 
 ALL_SERVICES = {
+    "lidarr": LIDARR,
     "sonarr": SONARR,
     "radarr": RADARR,
     "prowlarr": PROWLARR,

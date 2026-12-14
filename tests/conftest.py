@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 SERVICES = {
+    "LIDARR": "http://lidarr.test",
     "SONARR": "http://sonarr.test",
     "RADARR": "http://radarr.test",
     "PROWLARR": "http://prowlarr.test",
