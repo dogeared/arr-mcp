@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.4.5] - 2026-12-14
+
 ### Added
 - Start with --stdio for local clients. HTTP remains the default and still requires a bearer token unless explicitly disabled.
+
 ## [6.4.4] - 2026-12-14
 
 ### Added
@@ -204,7 +207,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.4.4...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.4.5...HEAD
+[6.4.5]: https://github.com/dogeared/arr-mcp/compare/v6.4.4...v6.4.5
 [6.4.4]: https://github.com/dogeared/arr-mcp/compare/v6.4.3...v6.4.4
 [6.4.3]: https://github.com/dogeared/arr-mcp/compare/v6.4.2...v6.4.3
 [6.4.2]: https://github.com/dogeared/arr-mcp/compare/v6.4.1...v6.4.2
