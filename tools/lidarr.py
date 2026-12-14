@@ -6,7 +6,7 @@ from mcp_instance import mcp
 from tools.common import _require
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def lidarr_artists(query: str = "", limit: int = 30, offset: int = 0) -> list[dict]:
     """Browse tracked artists with track file counts. Filter by artist name before paging. A short page marks the end."""
     if not 1 <= limit <= 100 or offset < 0:
@@ -21,7 +21,7 @@ async def lidarr_artists(query: str = "", limit: int = 30, offset: int = 0) -> l
     ]
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def lidarr_albums(artist_id: int, limit: int = 30, offset: int = 0) -> list[dict]:
     """List an artist's tracked albums, release dates and track counts by Lidarr artist ID. A short page marks the end."""
     if artist_id <= 0 or not 1 <= limit <= 100 or offset < 0:

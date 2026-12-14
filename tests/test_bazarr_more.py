@@ -101,10 +101,10 @@ async def test_sync_episode_http_error(mock_http):
     assert out["action"] == "error" and out["body"] == "ffsubsync failed"
 
 
-async def test_sync_movie_path_lookup_failure_is_tolerated(mock_http):
+async def test_sync_movie_path_lookup_failure_stops_preview(mock_http):
     mock_http.get(f"{BAZARR}/movies").respond(status_code=500)
     out = await bazarr.bazarr_sync_movie_subtitle(5)
-    assert out["action"] == "preview" and out["resolved_path"] is None
+    assert out["action"] == "error" and out["resolved_path"] is None
     assert "path" not in out["params"]
 
 
@@ -125,3 +125,13 @@ async def test_sync_movie_confirm_and_error(mock_http):
     assert sent["path"] == "/m/Film.en.srt" and sent["reference"] == "a:1"
     route.respond(status_code=400, text="bad")
     assert (await bazarr.bazarr_sync_movie_subtitle(5, confirm=True))["status"] == 400
+
+
+async def test_unresolved_paths_never_sync(mock_http):
+    mock_http.get(f"{SONARR}/episode/12").respond(json={"seriesId": 3})
+    mock_http.get(f"{BAZARR}/episodes").respond(json={"data": []})
+    mock_http.get(f"{BAZARR}/movies").respond(status_code=503)
+    episode = await bazarr.bazarr_sync_episode_subtitle(12, confirm=True)
+    movie = await bazarr.bazarr_sync_movie_subtitle(5, confirm=True)
+    assert episode["action"] == movie["action"] == "error"
+    assert all(c.request.method == "GET" for c in mock_http.calls)

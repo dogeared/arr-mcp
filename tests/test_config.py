@@ -1,3 +1,5 @@
+import pytest
+
 import config
 
 
@@ -43,3 +45,17 @@ def test_service_specific_wiring():
     assert config.JELLYFIN.api_prefix == ""
     assert config.JELLYSEERR.status_path == "status"
     assert config.PROWLARR.api_prefix == "api/v1"
+
+
+async def test_seerr_config_never_mixes_keys(monkeypatch, mock_http):
+    assert config._request_client().key == "jellyseerr-key"
+    monkeypatch.setenv("SEERR_URL", "http://seerr.test/base")
+    with pytest.raises(ValueError):
+        config._request_client()
+    monkeypatch.setenv("SEERR_API_KEY", "new")
+    route = mock_http.get("http://seerr.test/base/api/v1/status").respond(json={})
+    assert await config._request_client().ping()
+    assert route.calls.last.request.headers["X-Api-Key"] == "new"
+    monkeypatch.setenv("SEERR_URL", "  ")
+    with pytest.raises(ValueError):
+        config._request_client()
