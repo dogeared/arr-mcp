@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.6.3] - 2026-12-14
+
 ### Added
 - Use lidarr_artists and lidarr_albums to browse music and check track counts.
+
 ## [6.6.2] - 2026-12-14
 
 ### Added
@@ -259,7 +262,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.2...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.3...HEAD
+[6.6.3]: https://github.com/dogeared/arr-mcp/compare/v6.6.2...v6.6.3
 [6.6.2]: https://github.com/dogeared/arr-mcp/compare/v6.6.1...v6.6.2
 [6.6.1]: https://github.com/dogeared/arr-mcp/compare/v6.6.0...v6.6.1
 [6.6.0]: https://github.com/dogeared/arr-mcp/compare/v6.5.6...v6.6.0
