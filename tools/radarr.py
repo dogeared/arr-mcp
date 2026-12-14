@@ -553,3 +553,43 @@ async def radarr_explain_rejections(movie_id: int) -> dict:
     client = _require(config.RADARR, "Radarr")
     results = await client.get("release", params={"movieId": movie_id})
     return _rejection_summary(results)
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def radarr_analyze_quality_profile(profile_id: int) -> dict:
+    """Explain a profile's allowed qualities, upgrade cutoff and custom format scores.
+    Checks configuration only. Release-specific matching still requires interactive search."""
+    if profile_id <= 0:
+        raise ValueError("Supply a positive quality profile ID")
+    client = _require(config.RADARR, "Radarr")
+    profile = await client.get(f"qualityprofile/{profile_id}")
+    allowed = []
+    cutoff = None
+    for item in profile.get("items") or []:
+        quality = item.get("quality") or item
+        name = quality.get("name")
+        if item.get("allowed"):
+            allowed.append(name)
+        if quality.get("id") == profile.get("cutoff"):
+            cutoff = name
+    scores = [
+        {"name": fmt.get("name"), "score": fmt["score"]}
+        for fmt in profile.get("formatItems") or [] if fmt.get("score")
+    ]
+    minimum = profile.get("minFormatScore")
+    warnings = []
+    if not allowed:
+        warnings.append("No quality is enabled. Check the profile's allowed qualities.")
+    if profile.get("upgradeAllowed") and cutoff not in allowed:
+        warnings.append("Check the upgrade cutoff against the enabled qualities.")
+    ceiling = sum(max(0, fmt["score"]) for fmt in scores)
+    if profile.get("upgradeAllowed") and (profile.get("cutoffFormatScore") or 0) > ceiling:
+        warnings.append("The upgrade score target exceeds all positive scores combined.")
+    if minimum is not None and ceiling < minimum:
+        warnings.append("Even all positive custom format scores together fall below the minimum.")
+    return {
+        "name": profile.get("name"), "allowed": allowed, "cutoff": cutoff,
+        "upgrades": profile.get("upgradeAllowed"), "minimumScore": minimum,
+        "upgradeUntilScore": profile.get("cutoffFormatScore"),
+        "minimumUpgradeGain": profile.get("minUpgradeFormatScore"),
+        "nonZeroScores": scores, "warnings": warnings,
+    }

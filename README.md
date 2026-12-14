@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **75 tools** covering day-to-day media management: health checks, library
+- **78 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -267,6 +267,7 @@ description, which your MCP client shows to the model.
 | `radarr_explain_rejections` | `movie_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
 | `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
+| `radarr_analyze_quality_profile` | `profile_id` | read | Explain allowed qualities, upgrade settings, nonzero scores and unreachable minimums. |
 | `radarr_root_folders` | none | read | List Radarr root folders  as [{id, path, freeSpace}]. |
 | `radarr_tags` | none | read | List Radarr tags  as [{id, label}]. |
 | `radarr_add_tag` | `label` | write | Create a new Radarr tag.  Returns the created {id, label}. |
