@@ -6,7 +6,7 @@ from mcp_instance import mcp
 from tools.common import _require
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def cleanuparr_events(page: int = 1, limit: int = 30) -> dict:
     """Show Cleanuparr event types, strikes and cleanup reasons. Check isDryRun
     before inferring deletion. No event messages, client settings or logs."""
