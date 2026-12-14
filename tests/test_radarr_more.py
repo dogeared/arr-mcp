@@ -230,3 +230,26 @@ async def test_dv_avoidance_only_writes_previewed_profiles(mock_http):
     out = await radarr.radarr_custom_formats(apply_dv_avoidance=True, confirm=True)
     assert not unchanged.called
     assert out["profilesUpdated"] == ["HD"]
+
+
+async def test_replacement_survives_confirmation(movie5):
+    preview = await radarr.radarr_delete_moviefile(5)
+    movie5.get(f"{BASE}/movie/5").respond(json={**MOVIE, "movieFile": {"id": 51}})
+    out = await radarr.radarr_delete_moviefile(5, confirm=True, expected_file_id=preview["fileId"])
+    assert out["action"] == "error" and out["fileId"] == 51
+    assert all(c.request.method == "GET" for c in movie5.calls)
+
+
+async def test_confirm_specific_file(movie5):
+    route = movie5.delete(f"{BASE}/moviefile/50").respond(status_code=200)
+    out = await radarr.radarr_delete_moviefile(5, True, False, expected_file_id=50)
+    assert route.call_count == 1 and out["action"] == "deleted"
+
+
+async def test_missing_file_after_preview(movie5):
+    preview = await radarr.radarr_delete_moviefile(5, expected_file_id=49)
+    assert preview["action"] == "preview" and preview["fileId"] == 50
+    movie5.get(f"{BASE}/movie/5").respond(json={**MOVIE, "hasFile": False})
+    out = await radarr.radarr_delete_moviefile(5, confirm=True, expected_file_id=50)
+    assert out["action"] == "none"
+    assert all(c.request.method == "GET" for c in movie5.calls)

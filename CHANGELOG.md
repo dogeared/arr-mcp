@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Pass expected_file_id from the Radarr preview to stop deletion if the movie file changed.
 ## [6.3.2] - 2026-12-13
 
 ### Fixed
