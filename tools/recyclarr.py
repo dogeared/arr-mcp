@@ -7,7 +7,7 @@ from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def recyclarr_config() -> dict:
     """Inspect one operator-selected Recyclarr YAML file. Count directly declared
     profiles, custom formats and includes. Does not follow includes, run a sync,
