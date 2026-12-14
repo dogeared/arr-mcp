@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Unhandled HTTP failures now include a category, status and retry hint without request URLs. Writes never suggest an automatic retry.
 ## [6.7.1] - 2026-12-14
 
 ### Security

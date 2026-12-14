@@ -1,3 +1,7 @@
+import json
+
+import httpx
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
@@ -12,6 +16,27 @@ def _transport_security() -> TransportSecuritySettings:
         allowed_hosts=loopback + config.MCP_ALLOWED_HOSTS,
         allowed_origins=[f"http://{host}" for host in loopback] + config.MCP_ALLOWED_ORIGINS,
     )
+
+
+def _service_error(exc: httpx.HTTPError) -> dict:
+    """A timeout after a write can mean it succeeded. Never suggest replaying it."""
+    status = None
+    transient = False
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        transient = status in (408, 429, 502, 503, 504)
+        kind = {401: "authentication", 403: "permission", 404: "not_found",
+                409: "conflict", 429: "rate_limited"}.get(status, "http_error")
+    elif isinstance(exc, httpx.TimeoutException):
+        kind, transient = "timeout", True
+    else:
+        transient = isinstance(exc, (httpx.NetworkError, httpx.RemoteProtocolError))
+        kind = "connection" if transient else "http_error"
+    try:
+        read = exc.request.method == "GET"
+    except RuntimeError:
+        read = False
+    return {"category": kind, "status": status, "retryable": read and transient}
 
 
 # Register through @mcp.tool or add_tool so this policy always applies.
@@ -69,6 +94,16 @@ class ArrMCP(FastMCP):
         self.known_tools = set()
         super().__init__(*args, **kwargs)
 
+    async def call_tool(self, name, arguments):
+        # Unhandled HTTP failures become a JSON category/status/retry hint
+        # without request URLs. Tools' own error dictionaries are untouched.
+        try:
+            return await super().call_tool(name, arguments)
+        except ToolError as exc:
+            if isinstance(exc.__cause__, httpx.HTTPError):
+                raise ToolError(json.dumps(_service_error(exc.__cause__))) from None
+            raise
+
     def add_tool(self, fn, *args, **kwargs):
         name = kwargs.get("name") or (args[0] if args else None) or fn.__name__
         self.known_tools.add(name)
@@ -106,6 +141,8 @@ def _redacted(fn):
             result = fn(*args, **kwargs)
             if isawaitable(result):
                 result = await result
+        except httpx.HTTPError:
+            raise  # call_tool replaces the message, URL included, with a classification
         except Exception as exc:
             message = _clean(str(exc), _secrets())
             if message != str(exc):
