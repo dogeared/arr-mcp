@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Jellyfin rejects unknown artwork filters so a typo cannot expand a refresh to other items.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
