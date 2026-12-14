@@ -78,3 +78,13 @@ async def test_router_drives_all_lifespans():
             await incoming.put({"type": "lifespan." + phase})
             assert (await outgoing.get())["type"] == f"lifespan.{phase}.complete"
         await task
+
+
+async def test_every_read_tool_has_a_viewer_decision():
+    """Each read-only tool is either granted to viewers or explicitly withheld."""
+    from server import mcp
+    from tools.roles import _ADMIN_ONLY_READS, _READ_TOOLS
+    reads = {t.name for t in await mcp.list_tools() if t.annotations.readOnlyHint}
+    assert reads - _READ_TOOLS - _ADMIN_ONLY_READS == set()
+    assert _READ_TOOLS & _ADMIN_ONLY_READS == set()
+    assert (_READ_TOOLS | _ADMIN_ONLY_READS) - reads == set()

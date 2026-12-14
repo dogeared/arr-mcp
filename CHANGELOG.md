@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Read-only mode and the viewer/operator tokens now include the read tools added since 6.4.3, such as the download-client, Lidarr and diagnosis tools. Tests now fail if a new read tool is missing from either list.
+
 ## [6.9.0] - 2026-12-14
 
 ### Added
