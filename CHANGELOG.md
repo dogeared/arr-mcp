@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.7.0] - 2026-12-14
+
 ### Added
 - recyclarr_config counts direct profile and custom format entries in an operator-selected YAML file.
+
 ## [6.6.9] - 2026-12-14
 
 ### Added
@@ -294,7 +297,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.9...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.7.0...HEAD
+[6.7.0]: https://github.com/dogeared/arr-mcp/compare/v6.6.9...v6.7.0
 [6.6.9]: https://github.com/dogeared/arr-mcp/compare/v6.6.8...v6.6.9
 [6.6.8]: https://github.com/dogeared/arr-mcp/compare/v6.6.7...v6.6.8
 [6.6.7]: https://github.com/dogeared/arr-mcp/compare/v6.6.6...v6.6.7
