@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.7.2] - 2026-12-14
+
 ### Changed
 - Unhandled HTTP failures now include a category, status and retry hint without request URLs. Writes never suggest an automatic retry.
+
 ## [6.7.1] - 2026-12-14
 
 ### Security
@@ -304,7 +307,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.7.1...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.7.2...HEAD
+[6.7.2]: https://github.com/dogeared/arr-mcp/compare/v6.7.1...v6.7.2
 [6.7.1]: https://github.com/dogeared/arr-mcp/compare/v6.7.0...v6.7.1
 [6.7.0]: https://github.com/dogeared/arr-mcp/compare/v6.6.9...v6.7.0
 [6.6.9]: https://github.com/dogeared/arr-mcp/compare/v6.6.8...v6.6.9
