@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Movie and episode sync now explains missing subtitle paths before submitting a request Bazarr would reject.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
