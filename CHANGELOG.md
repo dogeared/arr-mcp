@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_trace_request matches Seerr movies and shows to the configured library, download queue and Jellyfin by external ID.
 ## [6.5.6] - 2026-12-14
 
 ### Added

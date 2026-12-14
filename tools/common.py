@@ -189,3 +189,87 @@ def _rejection_summary(releases: list[dict]) -> dict:
         "reasons": [{"reason": reason, "releases": count} for reason, count in ranked[:20]],
         "omittedReasons": max(0, len(ranked) - 20),
     }
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def stack_trace_request(request_id: int) -> dict:
+    """Trace one Seerr request through the configured Radarr or Sonarr and Jellyfin.
+    Read-only. Matches by external ID. A series match does not prove all requested
+    episodes are present. The configured library may differ from Seerr's target."""
+    if request_id <= 0:
+        raise ValueError("Supply a positive request ID")
+    requests = _require(config.JELLYSEERR, "Jellyseerr")
+    request = await requests.get(f"request/{request_id}")
+    media = request.get("media") or {}
+    kind = request.get("type") or media.get("mediaType")
+    if kind not in ("movie", "tv"):
+        raise ValueError("Unknown request media type")
+    movie = kind == "movie"
+    provider = "tmdb" if movie else "tvdb"
+    key = provider + "Id"
+    external_id = media.get(key)
+    result = {
+        "requestId": request_id, "requestStatus": request.get("status"),
+        "mediaStatus": media.get("status4k" if request.get("is4k") else "status"),
+        "type": kind, "is4k": bool(request.get("is4k")), key: external_id,
+        "manager": "radarr" if movie else "sonarr",
+    }
+    if type(external_id) is not int or external_id <= 0:
+        return {**result, "library": "missing_external_id", "jellyfin": "unknown"}
+    manager = config.RADARR if movie else config.SONARR
+    if manager is None:
+        result["library"] = "not_configured"
+    else:
+        try:
+            library = await manager.get("movie" if movie else "series", params={key: external_id})
+            matches = [row for row in library if row.get(key) == external_id]
+            result["library"] = [
+                {"id": row["id"], "title": row.get("title"), "monitored": row.get("monitored"),
+                 **({"hasFile": row.get("hasFile")} if movie else
+                    {"episodeFiles": (row.get("statistics") or {}).get("episodeFileCount")})}
+                for row in matches
+            ]
+        except (httpx.HTTPError, ValueError):
+            result["library"] = "unavailable"
+        else:
+            if matches:
+                try:
+                    queue = await _queue_records(manager, "includeMovie" if movie else "includeSeries")
+                    id_key = "movieId" if movie else "seriesId"
+                    ids = {row["id"] for row in matches}
+                    relevant = [row for row in queue if row.get(id_key) in ids]
+                    result["queueCount"] = len(relevant)
+                    result["queue"] = [_brief_queue_item(row) for row in relevant[:20]]
+                except (httpx.HTTPError, ValueError):
+                    result["queue"] = "unavailable"
+    if config.JELLYFIN is None:
+        result["jellyfin"] = "not_configured"
+    else:
+        try:
+            result["jellyfin"] = await _find_in_jellyfin(config.JELLYFIN, provider, external_id, movie)
+        except (httpx.HTTPError, ValueError):
+            result["jellyfin"] = "unavailable"
+    return result
+
+
+async def _find_in_jellyfin(client, provider, external_id, movie):
+    """Find the first exact provider match. Never report a capped scan as absent."""
+    start = 0
+    for _ in range(40):
+        data = await client.get("Items", params={
+            "Recursive": "true", "IncludeItemTypes": "Movie" if movie else "Series",
+            "Fields": "ProviderIds", "Limit": 500, "StartIndex": start,
+            "EnableImages": "false", "EnableTotalRecordCount": "true",
+        })
+        batch = data.get("Items") or []
+        for item in batch:
+            ids = item.get("ProviderIds") or {}
+            if any(k.lower() == provider and str(v) == str(external_id) for k, v in ids.items()):
+                return [{"id": item.get("Id"), "name": item.get("Name")}]
+        start += len(batch)
+        total = data.get("TotalRecordCount")
+        if total is not None and start >= total:
+            return []
+        if not batch:
+            return [] if total is None else "incomplete"
+    return "incomplete"
