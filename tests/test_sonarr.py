@@ -93,7 +93,7 @@ async def test_delete_series_confirm_deletes(series_7):
 
 
 async def test_delete_episode_files_preview_then_confirm(mock_http):
-    mock_http.get(f"{BASE}/episodefile/11").respond(json={"relativePath": "S01E01.mkv", "size": 1024 ** 3})
+    mock_http.get(f"{BASE}/episodefile/11").respond(json={"id": 11, "relativePath": "S01E01.mkv", "size": 1024 ** 3})
     out = await sonarr.sonarr_delete_episode_files([11])
     assert out["action"] == "preview"
     assert "DELETE" not in methods(mock_http)

@@ -13,6 +13,105 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - qbittorrent_queue lists download state, progress and hashes without exposing tracker URLs.
+## [6.6.0] - 2026-12-14
+
+### Added
+- stack_trace_request matches Seerr movies and shows to the configured library, download queue and Jellyfin by external ID.
+
+## [6.5.6] - 2026-12-14
+
+### Added
+- radarr_analyze_quality_profile shows enabled qualities, upgrade rules and scoring problems without modifying profiles.
+
+## [6.5.5] - 2026-12-14
+
+### Added
+- Contributors can run optional read-only Sonarr and Radarr API checks with separate test credentials.
+
+## [6.5.4] - 2026-12-14
+
+### Added
+- Use sonarr_explain_rejections and radarr_explain_rejections to count rejection reasons without grabbing anything.
+
+## [6.5.3] - 2026-12-14
+
+### Added
+- Request movies or specific TV seasons, retry failed Seerr requests and filter requests by user ID.
+
+## [6.5.2] - 2026-12-14
+
+### Added
+- Set SEERR_URL and SEERR_API_KEY together to use Seerr with existing Jellyseerr tools.
+
+## [6.5.1] - 2026-12-14
+
+### Added
+- Queue tools can include import messages and download identifiers with detailed=True. Stuck filtering now finds blocked imports and unavailable clients.
+
+## [6.5.0] - 2026-12-14
+
+### Added
+- Added regression coverage for authenticated HTTP initialization, discovery, tool calls and validation.
+
+## [6.4.5] - 2026-12-14
+
+### Added
+- Start with --stdio for local clients. HTTP remains the default and still requires a bearer token unless explicitly disabled.
+
+## [6.4.4] - 2026-12-14
+
+### Added
+- Optionally hide unconfigured services, select services by name or exclude individual MCP tools at startup.
+
+## [6.4.3] - 2026-12-14
+
+### Added
+- Set MCP_READ_ONLY=true to omit all write-capable tools, including previews, from discovery and execution.
+
+## [6.4.2] - 2026-12-14
+
+### Added
+- Use offset and limit on sonarr_series and radarr_movies to keep large libraries out of the conversation.
+
+## [6.4.1] - 2026-12-14
+
+### Added
+- MCP clients can distinguish read tools from tools that may change your stack. These hints do not enforce permissions.
+
+## [6.4.0] - 2026-12-13
+
+### Changed
+- Repeated API calls reuse service connections. Pools close when the MCP server shuts down.
+
+## [6.3.6] - 2026-12-13
+
+### Changed
+- stack_health checks services in parallel with a five-second deadline each. Set detailed=True for timing and failure reasons.
+
+## [6.3.5] - 2026-12-13
+
+### Fixed
+- Movie and episode sync now explains missing subtitle paths before submitting a request Bazarr would reject.
+
+## [6.3.4] - 2026-12-13
+
+### Fixed
+- Clearing a series blocklist now includes entries after the first page and stops on inconsistent results.
+
+## [6.3.3] - 2026-12-13
+
+### Added
+- Pass expected_file_id from the Radarr preview to stop deletion if the movie file changed.
+
+## [6.3.2] - 2026-12-13
+
+### Fixed
+- Jellyfin rejects unknown artwork filters so a typo cannot expand a refresh to other items.
+
+## [6.3.1] - 2026-12-13
+
+### Fixed
+- Sonarr skips the whole deletion if any episode file cannot be verified, and reports which IDs need attention.
 
 ## [6.3.0] - 2026-12-13
 
@@ -150,7 +249,27 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.0...HEAD
+[6.6.0]: https://github.com/dogeared/arr-mcp/compare/v6.5.6...v6.6.0
+[6.5.6]: https://github.com/dogeared/arr-mcp/compare/v6.5.5...v6.5.6
+[6.5.5]: https://github.com/dogeared/arr-mcp/compare/v6.5.4...v6.5.5
+[6.5.4]: https://github.com/dogeared/arr-mcp/compare/v6.5.3...v6.5.4
+[6.5.3]: https://github.com/dogeared/arr-mcp/compare/v6.5.2...v6.5.3
+[6.5.2]: https://github.com/dogeared/arr-mcp/compare/v6.5.1...v6.5.2
+[6.5.1]: https://github.com/dogeared/arr-mcp/compare/v6.5.0...v6.5.1
+[6.5.0]: https://github.com/dogeared/arr-mcp/compare/v6.4.5...v6.5.0
+[6.4.5]: https://github.com/dogeared/arr-mcp/compare/v6.4.4...v6.4.5
+[6.4.4]: https://github.com/dogeared/arr-mcp/compare/v6.4.3...v6.4.4
+[6.4.3]: https://github.com/dogeared/arr-mcp/compare/v6.4.2...v6.4.3
+[6.4.2]: https://github.com/dogeared/arr-mcp/compare/v6.4.1...v6.4.2
+[6.4.1]: https://github.com/dogeared/arr-mcp/compare/v6.4.0...v6.4.1
+[6.4.0]: https://github.com/dogeared/arr-mcp/compare/v6.3.6...v6.4.0
+[6.3.6]: https://github.com/dogeared/arr-mcp/compare/v6.3.5...v6.3.6
+[6.3.5]: https://github.com/dogeared/arr-mcp/compare/v6.3.4...v6.3.5
+[6.3.4]: https://github.com/dogeared/arr-mcp/compare/v6.3.3...v6.3.4
+[6.3.3]: https://github.com/dogeared/arr-mcp/compare/v6.3.2...v6.3.3
+[6.3.2]: https://github.com/dogeared/arr-mcp/compare/v6.3.1...v6.3.2
+[6.3.1]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...v6.3.1
 [6.3.0]: https://github.com/dogeared/arr-mcp/compare/v6.2.6...v6.3.0
 [6.2.6]: https://github.com/dogeared/arr-mcp/compare/v6.2.5...v6.2.6
 [6.2.5]: https://github.com/dogeared/arr-mcp/compare/v6.2.4...v6.2.5

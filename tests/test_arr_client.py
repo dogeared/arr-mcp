@@ -81,3 +81,55 @@ async def test_ping_uses_custom_status_path(mock_http):
     route = mock_http.get("http://js/api/v1/status").respond(json={})
     assert await Arr("http://js", "k", api_prefix="api/v1", status_path="status").ping()
     assert route.called
+
+
+async def test_pool_lifetime_and_request_timeouts(mock_http):
+    import config
+    from server import _service_clients
+    client = config.SONARR
+    route = mock_http.post("http://sonarr.test/api/v3/command").respond(json={})
+    with pytest.raises(RuntimeError, match="shutdown"):
+        async with _service_clients():
+            pool = client._pool
+            assert pool is not config.RADARR._pool and not pool.is_closed
+            await client.post_raw("command", timeout=120)
+            await client.post("command")
+            assert client._pool is pool
+            assert [c.request.extensions["timeout"]["read"] for c in route.calls] == [120, 30]
+            raise RuntimeError("shutdown")
+    assert pool.is_closed and client._pool is None and config.RADARR._pool is None
+
+
+async def test_pool_reuses_real_connection():
+    import asyncio
+
+    connections = []
+    finished = asyncio.Event()
+
+    async def serve(reader, writer):
+        connections.append(writer)
+        try:
+            while await reader.readline():
+                await reader.readuntil(b"\r\n\r\n")
+                writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
+                await writer.drain()
+        finally:
+            writer.close()
+            finished.set()
+
+    async with await asyncio.start_server(serve, "127.0.0.1", 0) as server:
+        client = Arr(f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}", "fake")
+        async with client.lifespan():
+            await client.get("one")
+            await client.get("two")
+            assert len(connections) == 1
+        await asyncio.wait_for(finished.wait(), 2)
+
+
+async def test_pool_does_not_replay_cookies(mock_http):
+    client = Arr("http://h", "key")
+    route = mock_http.get("http://h/api/v3/status").respond(json={}, headers={"Set-Cookie": "session=a"})
+    async with client.lifespan():
+        await client.get("status")
+        await client.get("status")
+    assert "cookie" not in route.calls.last.request.headers

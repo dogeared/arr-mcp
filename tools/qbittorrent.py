@@ -8,7 +8,7 @@ from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def qbittorrent_queue(
     state: Literal["all", "downloading", "stalled_downloading", "errored", "completed"] = "all",
     limit: int = 30, offset: int = 0,
