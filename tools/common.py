@@ -119,3 +119,17 @@ async def stack_health() -> dict:
         else:
             out[name] = "up" if await client.ping() else "DOWN"
     return out
+
+
+def _instance(label, default, named, instance, *, write=False):
+    if instance is None:
+        if write and named:
+            raise ValueError(f"Choose an explicit {label} instance, including 'default' for the original")
+        instance = "default"
+    if instance == "default":
+        if default is None and named:
+            raise ValueError(f"No default {label} instance. Choose from {sorted(named)}")
+        return _require(default, label)
+    if instance not in named:
+        raise ValueError(f"Unknown {label} instance. Named choices: {sorted(named)}")
+    return named[instance]

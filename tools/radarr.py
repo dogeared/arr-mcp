@@ -6,23 +6,29 @@ from typing import Any, Optional
 from mcp_instance import mcp
 
 import config
-from tools.common import _queue_records, _records, _brief_queue_item, _brief_release, _is_stuck, _require
+from tools.common import _instance, _queue_records, _records, _brief_queue_item, _brief_release, _is_stuck
+
+
+def _client(instance: Optional[str], *, write=False, confirm=False, preview_instance=None):
+    if write and config.RADARR_INSTANCES and confirm and preview_instance != instance:
+        raise ValueError("Confirm with the same instance and preview_instance from the preview")
+    return _instance("Radarr", config.RADARR, config.RADARR_INSTANCES, instance, write=write)
 
 
 # ============================================================================
 # RADARR (Movies) — existing tools
 # ============================================================================
 @mcp.tool()
-async def radarr_health() -> list[dict]:
+async def radarr_health(instance: Optional[str] = None) -> list[dict]:
     """Radarr health-check warnings/errors. Empty list means healthy."""
-    return await _require(config.RADARR, "Radarr").get("health")
+    return await _client(instance).get("health")
 
 
 @mcp.tool()
-async def radarr_movies(query: Optional[str] = None, missing_only: bool = False) -> list[dict]:
+async def radarr_movies(query: Optional[str] = None, missing_only: bool = False, instance: Optional[str] = None) -> list[dict]:
     """List tracked movies (brief). `query` filters by title substring;
     `missing_only=True` returns only monitored movies without a file."""
-    data = await _require(config.RADARR, "Radarr").get("movie")
+    data = await _client(instance).get("movie")
     out = []
     for m in data:
         if missing_only and (m.get("hasFile") or not m.get("monitored")):
@@ -43,19 +49,19 @@ async def radarr_movies(query: Optional[str] = None, missing_only: bool = False)
 
 
 @mcp.tool()
-async def radarr_search_movies(movie_ids: list[int]) -> dict:
+async def radarr_search_movies(movie_ids: list[int], instance: Optional[str] = None) -> dict:
     """Trigger an indexer search for specific movies by id. WRITE ACTION."""
-    r = await _require(config.RADARR, "Radarr").post(
+    r = await _client(instance, write=True).post(
         "command", json={"name": "MoviesSearch", "movieIds": movie_ids}
     )
     return {"commandId": r.get("id"), "status": r.get("status")}
 
 
 @mcp.tool()
-async def radarr_queue(only_stuck: bool = False) -> dict:
+async def radarr_queue(only_stuck: bool = False, instance: Optional[str] = None) -> dict:
     """Current Radarr download queue (brief). `only_stuck=True` filters to
     failed/warning items."""
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance)
     records = await _queue_records(client, "includeMovie")
     items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
@@ -63,7 +69,8 @@ async def radarr_queue(only_stuck: bool = False) -> dict:
 
 @mcp.tool()
 async def radarr_delete_moviefile(
-    movie_id: int, confirm: bool = False, trigger_import: bool = True
+    movie_id: int, confirm: bool = False, trigger_import: bool = True,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Delete a movie's current file so a blocked/pending replacement can import.
 
@@ -82,7 +89,7 @@ async def radarr_delete_moviefile(
     completed replacement already in the queue imports without waiting for the
     next scan.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     movie = await client.get(f"movie/{movie_id}")
     title = f"{movie.get('title')} ({movie.get('year')})"
     mf = movie.get("movieFile") or {}
@@ -119,6 +126,8 @@ async def radarr_delete_moviefile(
     }
 
     if not confirm:
+        if instance:
+            preview["preview_instance"] = instance
         preview["action"] = "preview"
         preview["note"] = "Nothing deleted. Re-call with confirm=True to delete this file."
         return preview
@@ -141,7 +150,8 @@ async def radarr_delete_moviefile(
 
 @mcp.tool()
 async def radarr_interactive_search(
-    movie_id: int, quality: Optional[str] = None, limit: int = 30
+    movie_id: int, quality: Optional[str] = None, limit: int = 30,
+    instance: Optional[str] = None,
 ) -> dict:
     """Interactive/manual release search for a movie (READ-ONLY).
 
@@ -152,7 +162,7 @@ async def radarr_interactive_search(
     "Bluray"). Use this to pick a SPECIFIC release instead of letting the profile
     auto-grab — e.g. choosing a 1080p SDR over a Dolby-Vision WEB-DL.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance)
     data = await client.get("release", params={"movieId": movie_id})
     rels = [_brief_release(r) for r in data]
     if quality:
@@ -163,7 +173,8 @@ async def radarr_interactive_search(
 
 @mcp.tool()
 async def radarr_grab_release(
-    guid: str, indexer_id: int, confirm: bool = False, title: Optional[str] = None
+    guid: str, indexer_id: int, confirm: bool = False, title: Optional[str] = None,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Grab (send to the download client) a SPECIFIC release from radarr_interactive_search.
 
@@ -174,9 +185,10 @@ async def radarr_grab_release(
     profile's automatic choice (e.g. force a 1080p when the profile prefers 2160p).
     NOTE: Radarr's grab response status is unreliable — verify with radarr_queue.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     if not confirm:
         return {
+            **({"preview_instance": instance} if instance else {}),
             "action": "preview",
             "note": "Nothing grabbed. Re-call with confirm=True to send this release.",
             "guid": guid,
@@ -198,16 +210,16 @@ async def radarr_grab_release(
 # RADARR (Movies) — new management tools
 # ============================================================================
 @mcp.tool()
-async def radarr_quality_profiles() -> list[dict]:
+async def radarr_quality_profiles(instance: Optional[str] = None) -> list[dict]:
     """List Radarr quality profiles (READ-ONLY) as [{id, name}]."""
-    data = await _require(config.RADARR, "Radarr").get("qualityprofile")
+    data = await _client(instance).get("qualityprofile")
     return [{"id": p.get("id"), "name": p.get("name")} for p in data]
 
 
 @mcp.tool()
-async def radarr_root_folders() -> list[dict]:
+async def radarr_root_folders(instance: Optional[str] = None) -> list[dict]:
     """List Radarr root folders (READ-ONLY) as [{id, path, freeSpace}]."""
-    data = await _require(config.RADARR, "Radarr").get("rootfolder")
+    data = await _client(instance).get("rootfolder")
     return [
         {"id": f.get("id"), "path": f.get("path"), "freeSpace": f.get("freeSpace")}
         for f in data
@@ -215,24 +227,24 @@ async def radarr_root_folders() -> list[dict]:
 
 
 @mcp.tool()
-async def radarr_tags() -> list[dict]:
+async def radarr_tags(instance: Optional[str] = None) -> list[dict]:
     """List Radarr tags (READ-ONLY) as [{id, label}]."""
-    data = await _require(config.RADARR, "Radarr").get("tag")
+    data = await _client(instance).get("tag")
     return [{"id": t.get("id"), "label": t.get("label")} for t in data]
 
 
 @mcp.tool()
-async def radarr_add_tag(label: str) -> dict:
+async def radarr_add_tag(label: str, instance: Optional[str] = None) -> dict:
     """Create a new Radarr tag. WRITE ACTION. Returns the created {id, label}."""
-    r = await _require(config.RADARR, "Radarr").post("tag", json={"label": label})
+    r = await _client(instance, write=True).post("tag", json={"label": label})
     return {"id": r.get("id"), "label": r.get("label")}
 
 
 @mcp.tool()
-async def radarr_movie_detail(movie_id: int) -> dict:
+async def radarr_movie_detail(movie_id: int, instance: Optional[str] = None) -> dict:
     """Full detail for one movie (READ-ONLY): title, year, monitored, hasFile,
     path, current quality and on-disk size."""
-    m = await _require(config.RADARR, "Radarr").get(f"movie/{movie_id}")
+    m = await _client(instance).get(f"movie/{movie_id}")
     mf = m.get("movieFile") or {}
     return {
         "id": m.get("id"),
@@ -253,6 +265,7 @@ async def radarr_edit_movie(
     monitored: Optional[bool] = None,
     quality_profile_id: Optional[int] = None,
     confirm: bool = False,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Edit movie-level settings (monitored on/off, quality profile).
 
@@ -260,7 +273,7 @@ async def radarr_edit_movie(
     changes NOTHING — returns a before/after preview. Re-call with confirm=True to
     apply via PUT movie/{id}.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     m = await client.get(f"movie/{movie_id}")
     changes = {}
     if monitored is not None and monitored != m.get("monitored"):
@@ -269,6 +282,8 @@ async def radarr_edit_movie(
         changes["qualityProfileId"] = {"from": m.get("qualityProfileId"), "to": quality_profile_id}
     preview = {"movieId": movie_id, "title": m.get("title"), "changes": changes}
     if not confirm:
+        if instance:
+            preview["preview_instance"] = instance
         preview["action"] = "preview"
         preview["note"] = "Nothing changed. Re-call with confirm=True to apply."
         return preview
@@ -295,6 +310,7 @@ async def radarr_add_movie(
     monitored: bool = True,
     search_for_movie: bool = False,
     confirm: bool = False,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Add a new movie to Radarr by TMDB id.
 
@@ -303,7 +319,7 @@ async def radarr_add_movie(
     confirm=True) POSTs it. With confirm=False (default) adds NOTHING and returns a
     preview. `search_for_movie=True` kicks off an immediate search after adding.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     matches = await client.get("movie/lookup", params={"term": f"tmdb:{tmdb_id}"})
     if not matches:
         return {"action": "none", "reason": f"No movie found for tmdb:{tmdb_id}."}
@@ -322,6 +338,8 @@ async def radarr_add_movie(
         "searchForMovie": search_for_movie,
     }
     if not confirm:
+        if instance:
+            preview["preview_instance"] = instance
         preview["action"] = "preview"
         preview["note"] = "Nothing added. Re-call with confirm=True to add this movie."
         return preview
@@ -331,7 +349,8 @@ async def radarr_add_movie(
 
 @mcp.tool()
 async def radarr_delete_movie(
-    movie_id: int, delete_files: bool = False, confirm: bool = False
+    movie_id: int, delete_files: bool = False, confirm: bool = False,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Remove a movie from Radarr, optionally deleting its file.
 
@@ -339,7 +358,7 @@ async def radarr_delete_movie(
     (title, path, hasFile, whether files would be deleted). Re-call with
     confirm=True to DELETE movie/{id}?deleteFiles={bool}.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     m = await client.get(f"movie/{movie_id}")
     preview = {
         "movieId": movie_id,
@@ -349,6 +368,8 @@ async def radarr_delete_movie(
         "deleteFiles": delete_files,
     }
     if not confirm:
+        if instance:
+            preview["preview_instance"] = instance
         preview["action"] = "preview"
         preview["note"] = "Nothing deleted. Re-call with confirm=True to remove this movie."
         return preview
@@ -364,6 +385,7 @@ async def radarr_queue_remove(
     remove_from_client: bool = True,
     blocklist: bool = True,
     confirm: bool = False,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> dict:
     """Remove items from the Radarr download queue by queue id.
 
@@ -375,7 +397,7 @@ async def radarr_queue_remove(
     """
     if not queue_ids:
         raise ValueError("queue_ids must contain at least one ID")
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=True)
     records = await _queue_records(client, "includeMovie")
     matched = [_brief_queue_item(x) for x in records if x.get("id") in queue_ids]
     preview = {
@@ -394,6 +416,8 @@ async def radarr_queue_remove(
             "note": "Nothing removed. Check the missing queue IDs and retry.",
         }
     if not confirm:
+        if instance:
+            preview["preview_instance"] = instance
         preview["action"] = "preview"
         preview["note"] = "Nothing removed. Re-call with confirm=True to remove these items."
         return preview
@@ -409,13 +433,13 @@ async def radarr_queue_remove(
 
 
 @mcp.tool()
-async def radarr_history(movie_id: Optional[int] = None, limit: int = 30) -> dict:
+async def radarr_history(movie_id: Optional[int] = None, limit: int = 30, instance: Optional[str] = None) -> dict:
     """Recent Radarr history (grabs, imports, deletions). READ-ONLY.
 
     Without `movie_id` returns global recent history; with it, history scoped to
     that movie. Returns brief rows: date, eventType, sourceTitle, quality, movieId.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance)
     if movie_id is not None:
         data = await client.get("history/movie", params={"movieId": movie_id})
         records = data if isinstance(data, list) else data.get("records", [])
@@ -442,6 +466,7 @@ async def radarr_custom_formats(
     apply_dv_avoidance: bool = False,
     dv_score: int = -10000,
     confirm: bool = False,
+    instance: Optional[str] = None, preview_instance: Optional[str] = None,
 ) -> Any:
     """List Radarr custom formats, or set up Dolby Vision avoidance.
 
@@ -455,7 +480,7 @@ async def radarr_custom_formats(
     tint on non-DV playback). GUARDED WRITE: confirm=False returns a plan and
     changes nothing; confirm=True creates the format and updates the profiles.
     """
-    client = _require(config.RADARR, "Radarr")
+    client = _client(instance, confirm=confirm, preview_instance=preview_instance, write=apply_dv_avoidance)
     if not apply_dv_avoidance:
         return await client.get("customformat")
 
@@ -486,6 +511,7 @@ async def radarr_custom_formats(
 
     if not confirm:
         return {
+            **({"preview_instance": instance} if instance else {}),
             "action": "preview",
             "customFormat": "Dolby Vision" if existing else "Dolby Vision (will be created)",
             "regex": dv_spec["specifications"][0]["fields"][0]["value"],

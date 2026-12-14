@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Configure named Sonarr and Radarr instances. When enabled, select an instance explicitly for all writes.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed

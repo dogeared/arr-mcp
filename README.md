@@ -129,6 +129,12 @@ on a shared network, or `host.docker.internal` for something running on the
 Docker host itself (the compose file maps that name for you). Don't include an
 `/api` suffix; the server adds the right prefix per app.
 
+### Multiple Sonarr or Radarr servers
+
+Set `RADARR_INSTANCES=4k,hd` with `RADARR_4K_URL`, `RADARR_4K_API_KEY` and the corresponding HD pair. Use the same pattern for Sonarr. Names use lowercase letters, digits and underscores. The existing URL and key are the reserved `default` instance.
+
+All Sonarr and Radarr tools in the table below also accept `instance`. Reads default to the original server. With named servers enabled, write-capable tools require an explicit instance even for previews. Use the same instance for lookup, preview and confirmation. Supply the returned `preview_instance` along with `instance` on confirmation to catch accidental changes. This is a consistency check, not proof of approval. IDs are local to each server. Bazarr and stack health still use the original servers.
+
 ### Finding API keys
 
 | App | Where |
