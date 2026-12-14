@@ -6,7 +6,7 @@ from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def plex_sessions(limit: int = 20) -> dict:
     """List currently playing Plex titles, player states and transcode decisions.
     Does not return viewer names, device IDs, file paths or network addresses."""
