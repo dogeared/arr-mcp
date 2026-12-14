@@ -105,6 +105,9 @@ python server.py
 
 ## Configuration
 
+To shorten the catalog, set `MCP_CONFIGURED_ONLY=true` to omit services without credentials. To select specific services, use `MCP_ENABLED_SERVICES=sonarr,radarr`. Excluded services appear as unconfigured in stack_health. Bazarr episode downloads and sync also require Sonarr. Use `MCP_DISABLED_TOOLS=sonarr_delete_series,radarr_delete_movie` to omit individual tools. Names are exact and case-sensitive. Restart to apply. These catalog filters are not a substitute for service permissions.
+
+
 All configuration is through environment variables, normally kept in `.env`
 (git-ignored and docker-ignored). `config.example.env` is a commented template.
 

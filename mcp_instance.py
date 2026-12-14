@@ -61,11 +61,34 @@ _READ_TOOLS = {
 
 
 class ArrMCP(FastMCP):
+    """Applies every registration policy. Known names are recorded before any
+    filter so MCP_DISABLED_TOOLS can be validated, and a tool is registered
+    only if read-only mode and the catalog filters all allow it."""
+
+    def __init__(self, *args, **kwargs):
+        self.known_tools = set()
+        super().__init__(*args, **kwargs)
+
     def add_tool(self, fn, *args, **kwargs):
         name = kwargs.get("name") or (args[0] if args else None) or fn.__name__
+        self.known_tools.add(name)
         if config.MCP_READ_ONLY and name not in _READ_TOOLS:
             return
+        if name in config.MCP_DISABLED_TOOLS:
+            return
+        service = name.partition("_")[0]
+        enabled = config.MCP_ENABLED_SERVICES
+        if service in config.ALL_SERVICES:
+            if enabled and service not in enabled:
+                return
+            if config.MCP_CONFIGURED_ONLY and config.ALL_SERVICES[service] is None:
+                return
+        if name in {"bazarr_download_episode_subtitle", "bazarr_sync_episode_subtitle"}:
+            if (enabled and "sonarr" not in enabled) or (config.MCP_CONFIGURED_ONLY and not config.SONARR):
+                return
         super().add_tool(fn, *args, **kwargs)
 
+
+SelectedMCP = ArrMCP
 
 mcp = ArrMCP("arr-mcp", transport_security=_transport_security())

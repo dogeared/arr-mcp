@@ -35,6 +35,10 @@ import tools.jellyseerr  # noqa: F401,E402
 import tools.jellyfin  # noqa: F401,E402
 
 
+if config.MCP_DISABLED_TOOLS - mcp.known_tools:
+    raise ValueError("Unknown tool in MCP_DISABLED_TOOLS")
+
+
 # --- ASGI app with bearer auth ----------------------------------------------
 class _BearerAuth:
     """Minimal pure-ASGI middleware: require `Authorization: Bearer <token>` on
