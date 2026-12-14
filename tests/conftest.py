@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 SERVICES = {
+    "LIDARR": "http://lidarr.test",
     "SONARR": "http://sonarr.test",
     "RADARR": "http://radarr.test",
     "PROWLARR": "http://prowlarr.test",
@@ -19,6 +20,8 @@ SERVICES = {
 for _name, _url in SERVICES.items():
     os.environ[f"{_name}_URL"] = _url
     os.environ[f"{_name}_API_KEY"] = f"{_name.lower()}-key"
+os.environ.pop("SEERR_URL", None)
+os.environ.pop("SEERR_API_KEY", None)
 os.environ["MCP_AUTH_TOKEN"] = "test-token"
 os.environ.pop("MCP_ALLOW_UNAUTHENTICATED", None)
 

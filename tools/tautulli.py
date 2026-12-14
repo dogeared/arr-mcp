@@ -6,7 +6,7 @@ from mcp_instance import mcp
 from tools.common import _require
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def tautulli_activity() -> dict:
     """Current Plex streams, bandwidth (kbps) and transcode counts via Tautulli 2.18+."""
     client = config._client("TAUTULLI_URL", "TAUTULLI_API_KEY", "api/v2", name="Tautulli")
