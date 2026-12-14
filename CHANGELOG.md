@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Pass expected_file_id from the Radarr preview to stop deletion if the movie file changed.
+## [6.3.2] - 2026-12-13
+
+### Fixed
+- Jellyfin rejects unknown artwork filters so a typo cannot expand a refresh to other items.
+## [6.3.1] - 2026-12-13
+
+### Fixed
+- Sonarr skips the whole deletion if any episode file cannot be verified, and reports which IDs need attention.
 
 ## [6.3.0] - 2026-12-13
 
@@ -150,7 +158,9 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.2...HEAD
+[6.3.2]: https://github.com/dogeared/arr-mcp/compare/v6.3.1...v6.3.2
+[6.3.1]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...v6.3.1
 [6.3.0]: https://github.com/dogeared/arr-mcp/compare/v6.2.6...v6.3.0
 [6.2.6]: https://github.com/dogeared/arr-mcp/compare/v6.2.5...v6.2.6
 [6.2.5]: https://github.com/dogeared/arr-mcp/compare/v6.2.4...v6.2.5
