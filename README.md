@@ -272,7 +272,7 @@ description, which your MCP client shows to the model.
 |---|---|---|---|
 | `prowlarr_health` | none | read | Prowlarr health-check warnings/errors. Empty list means healthy. |
 | `prowlarr_indexers` | none | read | List configured indexers with their enabled state. |
-| `prowlarr_test_indexers` | none | read | Test every configured indexer and report which pass vs fail. |
+| `prowlarr_test_indexers` | none | write | Test every configured indexer and report which pass vs fail. |
 | `prowlarr_set_indexer` | `indexer_id`, `enable` | write | Enable or disable ONE indexer by id (ids from prowlarr_indexers). |
 | `prowlarr_indexer_detail` | `indexer_id` | read | Full detail for one indexer : id, name, enable, protocol, priority, and a brief view of its configured fields (name -> value). |
 | `prowlarr_search` | `query`, `limit`? | read | Search across all enabled indexers via Prowlarr . |

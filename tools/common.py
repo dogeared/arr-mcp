@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from math import ceil
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -107,7 +108,7 @@ def _brief_release(r: dict) -> dict:
 # ============================================================================
 # HEALTH / OVERVIEW
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def stack_health() -> dict:
     """Ping every configured service and report which are up. Cheap and safe;
     use this first to confirm the stack is reachable before other calls.
