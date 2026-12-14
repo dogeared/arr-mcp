@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- qbittorrent_queue lists download state, progress and hashes without exposing tracker URLs.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
