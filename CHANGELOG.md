@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.6.7] - 2026-12-14
+
 ### Added
 - cleanuparr_events surfaces strikes, deletion reasons and dry runs without exposing event logs.
+
 ## [6.6.6] - 2026-12-14
 
 ### Added
@@ -279,7 +282,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.6...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.7...HEAD
+[6.6.7]: https://github.com/dogeared/arr-mcp/compare/v6.6.6...v6.6.7
 [6.6.6]: https://github.com/dogeared/arr-mcp/compare/v6.6.5...v6.6.6
 [6.6.5]: https://github.com/dogeared/arr-mcp/compare/v6.6.4...v6.6.5
 [6.6.4]: https://github.com/dogeared/arr-mcp/compare/v6.6.3...v6.6.4
