@@ -7,7 +7,7 @@ from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def nzbget_queue(limit: int = 30, offset: int = 0) -> dict:
     """Inspect NZBGet groups with remaining sizes in MB. Health is per mille (1000 means 100%). Omits paths, URLs and parameters."""
     url = os.getenv("NZBGET_URL", "").strip().rstrip("/")

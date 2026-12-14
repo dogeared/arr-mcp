@@ -5,6 +5,7 @@ import ipaddress
 from typing import Any, Optional
 from urllib.parse import urlsplit
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -14,13 +15,13 @@ from tools.common import _require
 # ============================================================================
 # PROWLARR (Indexers) — existing tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def prowlarr_health() -> list[dict]:
     """Prowlarr health-check warnings/errors. Empty list means healthy."""
     return await _require(config.PROWLARR, "Prowlarr").get("health")
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def prowlarr_indexers() -> list[dict]:
     """List configured indexers with their enabled state."""
     data = await _require(config.PROWLARR, "Prowlarr").get("indexer")
@@ -36,11 +37,11 @@ async def prowlarr_indexers() -> list[dict]:
     ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def prowlarr_test_indexers() -> dict:
     """Test every configured indexer and report which pass vs fail.
 
-    READ-ONLY (runs a live connectivity test; changes no config). Returns each
+    Runs live connectivity tests against all indexers. Changes no config. Returns each
     indexer's name, whether it passed, and any error messages — use this to see
     WHY an indexer flagged in prowlarr_health is failing (dead domain, Cloudflare
     challenge, auth, etc.) before deciding to fix or disable it.
@@ -66,7 +67,7 @@ async def prowlarr_test_indexers() -> dict:
     return {"tested": len(out), "failing": sum(1 for r in out if not r["ok"]), "results": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def prowlarr_set_indexer(indexer_id: int, enable: bool) -> dict:
     """Enable or disable ONE indexer by id (ids from prowlarr_indexers).
 
@@ -154,7 +155,7 @@ def _shown_value(field: dict) -> Any:
     return value if ok else "<redacted>"
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def prowlarr_indexer_detail(indexer_id: int) -> dict:
     """Full detail for one indexer (READ-ONLY): id, name, enable, protocol,
     priority, and a brief view of its configured fields (name -> value).
@@ -180,7 +181,7 @@ async def prowlarr_indexer_detail(indexer_id: int) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def prowlarr_search(query: str, limit: int = 30) -> dict:
     """Search across all enabled indexers via Prowlarr (READ-ONLY).
 
@@ -205,7 +206,7 @@ async def prowlarr_search(query: str, limit: int = 30) -> dict:
     return {"count": len(out), "results": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def prowlarr_delete_indexer(indexer_id: int, confirm: bool = False) -> dict:
     """Delete an indexer from Prowlarr by id.
 
