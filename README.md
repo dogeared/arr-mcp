@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **83 tools** covering day-to-day media management: health checks, library
+- **84 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -353,6 +353,9 @@ Set `SABNZBD_URL` to the web root and `SABNZBD_API_KEY` to the full API key. The
 Set `LIDARR_URL` and `LIDARR_API_KEY` to enable read-only music library browsing and a stack_health reachability check.
 | `lidarr_artists` | `query`?, `limit`?, `offset`? | read | Filter tracked artists by name. |
 | `lidarr_albums` | `artist_id`, `limit`?, `offset`? | read | Show albums and track counts. |
+#### Tautulli 2.18+
+Set `TAUTULLI_URL` and `TAUTULLI_API_KEY` to enable this read tool.
+| `tautulli_activity` | none | read | Show stream counts, bandwidth and transcode totals without viewer identities. |
 
 ### Guarded-write flow
 

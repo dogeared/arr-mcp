@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- tautulli_activity reports streams, transcodes and bandwidth without returning individual viewer sessions.
 ## [6.6.4] - 2026-12-14
 
 ### Added

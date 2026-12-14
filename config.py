@@ -93,6 +93,7 @@ ALL_SERVICES = {
 EXTRA_SERVICES = {
     "qbittorrent": bool(os.getenv("QBITTORRENT_URL", "").strip()),
     "sabnzbd": bool(os.getenv("SABNZBD_URL", "").strip()),
+    "tautulli": bool(os.getenv("TAUTULLI_URL", "").strip()),
 }
 
 # An explicit service list also limits what stack_health can contact.
