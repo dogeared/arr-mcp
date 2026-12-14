@@ -35,7 +35,7 @@ async def test_add_tag_and_search_season(mock_http):
 
 
 async def test_blocklist_clear_deletes_series_entries(mock_http):
-    get = mock_http.get(f"{BASE}/blocklist").respond(json={"records": [{"id": 1}, {"id": 2}]})
+    get = mock_http.get(f"{BASE}/blocklist").respond(json={"records": [{"id": 1, "seriesId": 7}, {"id": 2, "seriesId": 7}]})
     delete = mock_http.delete(f"{BASE}/blocklist/bulk").respond(status_code=200)
     assert await sonarr.sonarr_blocklist_clear(7) == {"cleared": 2}
     assert get.calls.last.request.url.params["seriesIds"] == "7"
@@ -181,3 +181,32 @@ async def test_add_release_profile_preview_then_confirm(mock_http):
     assert out == {"action": "created", "id": 8, "profile": {"id": 8}}
     sent = body(route)
     assert sent["ignored"] == ["BADGRP"] and sent["tags"] == [2] and sent["enabled"] is True
+
+
+@pytest.mark.parametrize("second", [[], [{"id": 1, "seriesId": 7}], [{"id": 2, "seriesId": 8}],
+                                    [{"id": 2, "seriesId": 7}]])
+async def test_clear_blocklist_verifies_every_page(mock_http, second):
+    import httpx
+    route = mock_http.get(f"{BASE}/blocklist").mock(side_effect=[
+        httpx.Response(200, json={"records": rows, "totalRecords": 2, "pageSize": 1})
+        for rows in ([{"id": 1, "seriesId": 7}], second)
+    ])
+    delete = mock_http.delete(f"{BASE}/blocklist/bulk").respond(status_code=200)
+    if second == [{"id": 2, "seriesId": 7}]:
+        assert await sonarr.sonarr_blocklist_clear(7) == {"cleared": 2}
+        assert body(delete) == {"ids": [1, 2]}
+    else:
+        with pytest.raises(ValueError):
+            await sonarr.sonarr_blocklist_clear(7)
+        assert not delete.called
+    assert [c.request.url.params["page"] for c in route.calls] == ["1", "2"]
+    assert all(c.request.url.params["seriesIds"] == "7" for c in route.calls)
+
+
+@pytest.mark.parametrize("data", [{}, {"records": [{"id": 1}]},
+                                  {"records": [{"id": 1, "seriesId": 7}], "pageSize": 1}])
+async def test_incomplete_blocklist_page(mock_http, data):
+    mock_http.get(f"{BASE}/blocklist").respond(json=data)
+    with pytest.raises(ValueError, match="Nothing cleared"):
+        await sonarr.sonarr_blocklist_clear(7)
+    assert len(mock_http.calls) == 1

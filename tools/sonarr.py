@@ -119,8 +119,37 @@ async def sonarr_blocklist_clear(series_id: int) -> dict:
     """Clear ALL blocklist entries for one series so previously-failed releases
     can be re-grabbed. WRITE ACTION. Scoped to the given series only."""
     client = _require(config.SONARR, "Sonarr")
-    bl = await client.get("blocklist", params={"seriesIds": series_id, "pageSize": 250})
-    ids = [b["id"] for b in bl.get("records", [])]
+    if series_id <= 0:
+        raise ValueError("series_id must be positive")
+    ids = []
+    seen = set()
+    page = 1
+    total = None
+    while True:
+        data = await client.get(
+            "blocklist", params={"seriesIds": series_id, "pageSize": 250, "page": page}
+        )
+        records = data.get("records")
+        if not isinstance(records, list) or (
+            "totalRecords" not in data and len(records) >= (data.get("pageSize") or 250)
+        ):
+            raise ValueError("Incomplete blocklist page. Nothing cleared.")
+        if page == 1:
+            total = data.get("totalRecords", len(records))
+        if data.get("totalRecords", total) != total or (not records and len(ids) < total):
+            raise ValueError("Blocklist changed or incomplete. Nothing cleared.")
+        for record in records:
+            entry_id = record.get("id")
+            if (record.get("seriesId") != series_id or type(entry_id) is not int
+                    or entry_id in seen or entry_id <= 0):
+                raise ValueError("Unexpected blocklist entry. Nothing cleared.")
+            seen.add(entry_id)
+            ids.append(entry_id)
+        if len(ids) == total:
+            break
+        if len(ids) > total:
+            raise ValueError("Blocklist count changed. Nothing cleared.")
+        page += 1
     if ids:
         await client.delete("blocklist/bulk", json={"ids": ids})
     return {"cleared": len(ids)}
