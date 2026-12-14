@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Contributors can run optional read-only Sonarr and Radarr API checks with separate test credentials.
 ## [6.5.4] - 2026-12-14
 
 ### Added

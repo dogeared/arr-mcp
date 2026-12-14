@@ -411,6 +411,10 @@ so they never touch a real server. CI runs them on Python 3.11, 3.12 and 3.13,
 checks the changelog has an entry for the current version, and builds the
 Docker image.
 
+### Optional live contract tests
+
+Point `ARR_TEST_SONARR_URL` and `ARR_TEST_SONARR_API_KEY` at a disposable Sonarr instance. Use `ARR_TEST_RADARR_URL` and `ARR_TEST_RADARR_API_KEY` for Radarr. Run `pytest tests/test_live_contracts.py`. Only configured test services receive requests. These tests use GET only and can read the full library. Avoid production data because assertion failures may include response details.
+
 ### Project layout
 
 ```
