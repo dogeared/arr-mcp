@@ -342,6 +342,9 @@ Good MCP clients show you the preview and ask before making the second call.
 
 ## Security model
 
+Set `MCP_READ_ONLY=true` and restart for a server that only registers reviewed read tools. Direct calls to writes also fail. Mixed tools such as `radarr_custom_formats` and live Prowlarr indexer tests are omitted entirely. Reads can still expose private library data and run live indexer searches. Keep authentication enabled.
+
+
 - **Authentication.** A single bearer token protects the endpoint. Use a long
   random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
   anyone with the token gets every tool.
