@@ -6,7 +6,7 @@ from mcp_instance import mcp
 from tools.common import _require
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def emby_sessions(limit: int = 20) -> dict:
     """Summarize active Emby playback and transcode reasons. Excludes idle clients,
     user names, device identifiers, network addresses and file paths."""

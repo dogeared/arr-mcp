@@ -49,3 +49,32 @@ async def test_radarr_pending_replacement_on_later_page(mock_http):
     ])
     out = await radarr.radarr_delete_moviefile(5)
     assert out["pendingInQueue"][0]["title"] == "Replacement"
+
+
+async def test_blocked_import_details_are_opt_in(mock_http, queue):
+    url, read, _ = queue
+    mock_http.get(url).respond(json={"records": [
+        {"id": 1, "trackedDownloadState": "importPending"},
+        {"id": 2, "trackedDownloadState": "importBlocked", "downloadClient": "client",
+         "downloadId": "abc", "movieId": 5, "seriesId": 7, "episodeId": 12,
+         "statusMessages": [{"title": "Import", "messages": ["Path missing"], "private": "omit"}]},
+        {"id": 3, "status": "downloadClientUnavailable", "statusMessages": None},
+    ]})
+    assert "statusMessages" not in (await read())["items"][1]
+    out = await read(only_stuck=True, detailed=True)
+    assert [item["id"] for item in out["items"]] == [2, 3]
+    blocked = out["items"][0]
+    assert blocked["statusMessages"] == [{"title": "Import", "messages": ["Path missing"]}]
+    assert blocked["downloadId"] == "abc" and blocked["seriesId"] == 7
+    assert out["items"][1]["statusMessages"] == []
+
+
+@pytest.mark.parametrize("state", ["failedPending", "failed"])
+async def test_queue_limits_diagnostics(mock_http, state):
+    mock_http.get("http://radarr.test/api/v3/queue").respond(json=[{
+        "trackedDownloadState": state, "movie": {"id": 8},
+        "statusMessages": [{"messages": ["message"] * 12}] * 12,
+    }])
+    item = (await radarr.radarr_queue(True, True))["items"][0]
+    assert item["movieId"] == 8 and len(item["statusMessages"]) == 10
+    assert all(len(group["messages"]) == 10 for group in item["statusMessages"])
