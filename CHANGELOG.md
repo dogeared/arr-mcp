@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- recyclarr_config counts direct profile and custom format entries in an operator-selected YAML file.
 ## [6.6.9] - 2026-12-14
 
 ### Added

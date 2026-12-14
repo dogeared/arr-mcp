@@ -96,6 +96,7 @@ EXTRA_SERVICES = {
     "nzbget": bool(os.getenv("NZBGET_URL", "").strip()),
     "plex": bool(os.getenv("PLEX_URL", "").strip()),
     "qbittorrent": bool(os.getenv("QBITTORRENT_URL", "").strip()),
+    "recyclarr": bool(os.getenv("RECYCLARR_CONFIG", "").strip()),
     "sabnzbd": bool(os.getenv("SABNZBD_URL", "").strip()),
     "tautulli": bool(os.getenv("TAUTULLI_URL", "").strip()),
 }

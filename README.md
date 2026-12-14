@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **88 tools** covering day-to-day media management: health checks, library
+- **89 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -57,7 +57,7 @@ results.
   tools return a clear "not configured" error.
 - **Streamable HTTP transport** (what remote MCP connectors use) with a
   required bearer token, compared in constant time.
-- **Small and dependency-light**: `mcp`, `httpx` and `uvicorn`. Runs as a
+- **Small and dependency-light**: `mcp`, `httpx`, `PyYAML` and `uvicorn`. Runs as a
   non-root user in a slim Python container.
 
 ## Requirements
@@ -128,6 +128,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
 | `PLEX_URL` / `PLEX_TOKEN` | no | – | Plex Media Server root URL and access token |
 | `EMBY_URL` / `EMBY_API_KEY` | no | – | Emby server root and API key |
+| `RECYCLARR_CONFIG` | no | – | A trusted local YAML configuration path |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
@@ -370,6 +371,9 @@ Set `PLEX_URL` and `PLEX_TOKEN` to enable this read tool.
 #### Emby
 Set `EMBY_URL` and `EMBY_API_KEY` to enable this read tool.
 | `emby_sessions` | `limit`? | read | Summarize active playback and transcoding. Use the server root without the /emby suffix. |
+#### Recyclarr
+Set `RECYCLARR_CONFIG` to one trusted local YAML file up to 1 MiB. For Docker, mount only that file read-only. Instance names are visible. Includes, YAML merge keys and secrets are never resolved. Mount with `- ./recyclarr.yml:/config/recyclarr.yml:ro` under volumes and allow the container user to read it.
+| `recyclarr_config` | none | read | Count directly configured profiles, format entries and includes. This cannot confirm sync status. |
 
 ### Guarded-write flow
 
