@@ -91,6 +91,7 @@ ALL_SERVICES = {
 # have no stack_health probe. Each maps its tool prefix to whether it looks
 # configured, so MCP_ENABLED_SERVICES and MCP_CONFIGURED_ONLY apply to it too.
 EXTRA_SERVICES = {
+    "cleanuparr": bool(os.getenv("CLEANUPARR_URL", "").strip()),
     "nzbget": bool(os.getenv("NZBGET_URL", "").strip()),
     "qbittorrent": bool(os.getenv("QBITTORRENT_URL", "").strip()),
     "sabnzbd": bool(os.getenv("SABNZBD_URL", "").strip()),

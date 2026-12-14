@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **85 tools** covering day-to-day media management: health checks, library
+- **86 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -359,6 +359,9 @@ Set `TAUTULLI_URL` and `TAUTULLI_API_KEY` to enable this read tool.
 #### NZBGet
 Set `NZBGET_URL`, `NZBGET_USERNAME` and `NZBGET_PASSWORD` to enable this read tool.
 | `nzbget_queue` | `limit`?, `offset`? | read | Inspect download groups, sizes and remaining work. |
+#### Cleanuparr
+Set `CLEANUPARR_URL` and `CLEANUPARR_API_KEY` to enable this read tool.
+| `cleanuparr_events` | `page`?, `limit`? | read | Review recent cleanup events, strike counts, reasons and dry runs. |
 
 ### Guarded-write flow
 
