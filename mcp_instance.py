@@ -91,9 +91,32 @@ class ArrMCP(FastMCP):
         if name in {"bazarr_download_episode_subtitle", "bazarr_sync_episode_subtitle"}:
             if (enabled and "sonarr" not in enabled) or (config.MCP_CONFIGURED_ONLY and not config.SONARR):
                 return
-        super().add_tool(fn, *args, **kwargs)
+        super().add_tool(_redacted(fn), *args, **kwargs)
 
 
+def _redacted(fn):
+    """Mask configured secrets in results and error messages at the MCP boundary."""
+    from functools import wraps
+    from inspect import isawaitable
+    from tools.redaction import _clean, _secrets
+
+    @wraps(fn)
+    async def filtered(*args, **kwargs):
+        try:
+            result = fn(*args, **kwargs)
+            if isawaitable(result):
+                result = await result
+        except Exception as exc:
+            message = _clean(str(exc), _secrets())
+            if message != str(exc):
+                raise ValueError(message) from None
+            raise
+        return _clean(result, _secrets())
+
+    return filtered
+
+
+RedactedMCP = ArrMCP
 SelectedMCP = ArrMCP
 
 mcp = ArrMCP("arr-mcp", transport_security=_transport_security())

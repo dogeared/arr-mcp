@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- MCP results mask configured service keys, the bearer token and common credential fields, including nested responses.
 ## [6.7.0] - 2026-12-14
 
 ### Added
