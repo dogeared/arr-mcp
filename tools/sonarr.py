@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+import httpx
+
 from mcp_instance import mcp
 
 import config
@@ -119,8 +121,37 @@ async def sonarr_blocklist_clear(series_id: int) -> dict:
     """Clear ALL blocklist entries for one series so previously-failed releases
     can be re-grabbed. WRITE ACTION. Scoped to the given series only."""
     client = _require(config.SONARR, "Sonarr")
-    bl = await client.get("blocklist", params={"seriesIds": series_id, "pageSize": 250})
-    ids = [b["id"] for b in bl.get("records", [])]
+    if series_id <= 0:
+        raise ValueError("series_id must be positive")
+    ids = []
+    seen = set()
+    page = 1
+    total = None
+    while True:
+        data = await client.get(
+            "blocklist", params={"seriesIds": series_id, "pageSize": 250, "page": page}
+        )
+        records = data.get("records")
+        if not isinstance(records, list) or (
+            "totalRecords" not in data and len(records) >= (data.get("pageSize") or 250)
+        ):
+            raise ValueError("Incomplete blocklist page. Nothing cleared.")
+        if page == 1:
+            total = data.get("totalRecords", len(records))
+        if data.get("totalRecords", total) != total or (not records and len(ids) < total):
+            raise ValueError("Blocklist changed or incomplete. Nothing cleared.")
+        for record in records:
+            entry_id = record.get("id")
+            if (record.get("seriesId") != series_id or type(entry_id) is not int
+                    or entry_id in seen or entry_id <= 0):
+                raise ValueError("Unexpected blocklist entry. Nothing cleared.")
+            seen.add(entry_id)
+            ids.append(entry_id)
+        if len(ids) == total:
+            break
+        if len(ids) > total:
+            raise ValueError("Blocklist count changed. Nothing cleared.")
+        page += 1
     if ids:
         await client.delete("blocklist/bulk", json={"ids": ids})
     return {"cleared": len(ids)}
@@ -187,14 +218,21 @@ async def sonarr_delete_episode_files(
 
     GUARDED WRITE. With confirm=False (default) deletes NOTHING — returns a preview
     of exactly which files would go (path, quality, size, releaseGroup). Re-call
-    with confirm=True to delete. Only ever touches the explicit ids passed. Each
+    with confirm=True to delete. Only ever touches the explicit ids passed.
+    Supply one or more positive IDs. Duplicates count once. If any lookup fails,
+    unverifiedIds identifies the problem files and nothing is deleted. Each
     deleted file leaves its episode monitored-and-missing so it can be re-grabbed.
     """
     client = _require(config.SONARR, "Sonarr")
+    if not episode_file_ids or any(fid <= 0 for fid in episode_file_ids):
+        raise ValueError("Supply at least one episode file ID, all positive.")
+    episode_file_ids = list(dict.fromkeys(episode_file_ids))
     preview = []
     for fid in episode_file_ids:
         try:
             ef = await client.get(f"episodefile/{fid}")
+            if ef.get("id") != fid or not (ef.get("relativePath") or ef.get("path")):
+                raise ValueError("Incomplete or mismatched episode file")
             preview.append(
                 {
                     "episodeFileId": fid,
@@ -205,8 +243,20 @@ async def sonarr_delete_episode_files(
                     "sizeGB": round((ef.get("size") or 0) / (1024 ** 3), 2),
                 }
             )
-        except Exception as e:  # noqa: BLE001
-            preview.append({"episodeFileId": fid, "error": str(e)})
+        except Exception as exc:
+            reason = type(exc).__name__
+            if isinstance(exc, httpx.HTTPStatusError):
+                reason = f"HTTP {exc.response.status_code}"
+            elif isinstance(exc, (ValueError, AttributeError)):
+                reason = "Incomplete or mismatched file"
+            preview.append({"episodeFileId": fid, "error": reason})
+    failed = [item["episodeFileId"] for item in preview if "error" in item]
+    if failed:
+        return {
+            "action": "error" if confirm else "preview",
+            "count": 0, "files": preview, "unverifiedIds": failed,
+            "note": "Nothing deleted. Check the unverified file IDs and retry.",
+        }
     if not confirm:
         return {
             "action": "preview",
