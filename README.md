@@ -121,7 +121,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `PROWLARR_URL` / `PROWLARR_API_KEY` | no | – | Prowlarr base URL and API key. |
 | `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
-| `SEERR_URL` / `SEERR_API_KEY` | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. | – |
+| `SEERR_URL` / `SEERR_API_KEY` | no | – | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
 
 A service is enabled only when **both** its URL and key are set. URLs are
