@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Use offset and limit on sonarr_series and radarr_movies to keep large libraries out of the conversation.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
