@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.4.1] - 2026-12-14
+
 ### Added
 - MCP clients can distinguish read tools from tools that may change your stack. These hints do not enforce permissions.
+
 ## [6.4.0] - 2026-12-13
 
 ### Changed
@@ -184,7 +187,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.4.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.4.1...HEAD
+[6.4.1]: https://github.com/dogeared/arr-mcp/compare/v6.4.0...v6.4.1
 [6.4.0]: https://github.com/dogeared/arr-mcp/compare/v6.3.6...v6.4.0
 [6.3.6]: https://github.com/dogeared/arr-mcp/compare/v6.3.5...v6.3.6
 [6.3.5]: https://github.com/dogeared/arr-mcp/compare/v6.3.4...v6.3.5
