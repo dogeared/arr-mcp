@@ -122,7 +122,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
-| `RECYCLARR_CONFIG` | A trusted local YAML configuration path | – |
+| `RECYCLARR_CONFIG` | no | – | A trusted local YAML configuration path |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
