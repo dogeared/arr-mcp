@@ -1,8 +1,11 @@
 """Radarr (Movies) tools."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
+from pydantic import Field
+
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -12,16 +15,24 @@ from tools.common import _queue_records, _records, _brief_queue_item, _brief_rel
 # ============================================================================
 # RADARR (Movies) — existing tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_health() -> list[dict]:
     """Radarr health-check warnings/errors. Empty list means healthy."""
     return await _require(config.RADARR, "Radarr").get("health")
 
 
-@mcp.tool()
-async def radarr_movies(query: Optional[str] = None, missing_only: bool = False) -> list[dict]:
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def radarr_movies(
+    query: Optional[str] = None, missing_only: bool = False,
+    offset: Annotated[int, Field(ge=0)] = 0,
+    limit: Annotated[Optional[int], Field(ge=1, le=1000)] = None,
+) -> list[dict]:
     """List tracked movies (brief). `query` filters by title substring;
-    `missing_only=True` returns only monitored movies without a file."""
+    `missing_only=True` returns only monitored movies without a file.
+    Use offset and limit after filtering and sorting. Omit limit to return all matches.
+    Each call reads the full library. A short page means you reached the end."""
+    if offset < 0 or (limit is not None and not 1 <= limit <= 1000):
+        raise ValueError("Use a non-negative offset and a limit from 1 to 1000")
     data = await _require(config.RADARR, "Radarr").get("movie")
     out = []
     for m in data:
@@ -39,10 +50,11 @@ async def radarr_movies(query: Optional[str] = None, missing_only: bool = False)
     if query:
         q = query.lower()
         out = [m for m in out if q in (m["title"] or "").lower()]
-    return sorted(out, key=lambda m: (m["title"] or "").lower())
+    ordered = sorted(out, key=lambda m: (m["title"] or "").lower())
+    return ordered[offset:offset + limit if limit is not None else None]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def radarr_search_movies(movie_ids: list[int]) -> dict:
     """Trigger an indexer search for specific movies by id. WRITE ACTION."""
     r = await _require(config.RADARR, "Radarr").post(
@@ -51,7 +63,7 @@ async def radarr_search_movies(movie_ids: list[int]) -> dict:
     return {"commandId": r.get("id"), "status": r.get("status")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_queue(only_stuck: bool = False, detailed: bool = False) -> dict:
     """Current Radarr download queue. only_stuck filters to warnings, failures,
     blocked imports and unavailable clients. Set detailed=True for media and client
@@ -62,9 +74,10 @@ async def radarr_queue(only_stuck: bool = False, detailed: bool = False) -> dict
     return {"count": len(items), "items": items}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_delete_moviefile(
-    movie_id: int, confirm: bool = False, trigger_import: bool = True
+    movie_id: int, confirm: bool = False, trigger_import: bool = True,
+    expected_file_id: Optional[int] = None,
 ) -> dict:
     """Delete a movie's current file so a blocked/pending replacement can import.
 
@@ -77,7 +90,9 @@ async def radarr_delete_moviefile(
     preview of exactly what *would* be deleted (title, path, quality, size) plus
     whether a matching download is waiting in the queue. Re-call with
     `confirm=True` to actually delete. Only ever touches the single `movie_id`
-    given — never a bulk/library operation.
+    given — never a bulk/library operation. Pass the preview's fileId as
+    expected_file_id when confirming. Without it the current file is deleted
+    even if it changed since preview (legacy behavior).
 
     `trigger_import=True` (default) fires RefreshMonitoredDownloads afterward so a
     completed replacement already in the queue imports without waiting for the
@@ -121,9 +136,14 @@ async def radarr_delete_moviefile(
 
     if not confirm:
         preview["action"] = "preview"
-        preview["note"] = "Nothing deleted. Re-call with confirm=True to delete this file."
+        preview["note"] = "Nothing deleted. Re-call with confirm=True and expected_file_id set to fileId."
         return preview
 
+    if expected_file_id is not None and expected_file_id != file_id:
+        return {
+            **preview, "action": "error", "expectedFileId": expected_file_id,
+            "note": "The movie file changed. Nothing deleted. Preview again.",
+        }
     status = await client.delete(f"moviefile/{file_id}")
     result = {**preview, "action": "deleted", "deleteHttpStatus": status}
     if trigger_import:
@@ -140,7 +160,7 @@ async def radarr_delete_moviefile(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_interactive_search(
     movie_id: int, quality: Optional[str] = None, limit: int = 30
 ) -> dict:
@@ -162,7 +182,7 @@ async def radarr_interactive_search(
     return {"count": len(rels), "releases": rels[:limit]}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def radarr_grab_release(
     guid: str, indexer_id: int, confirm: bool = False, title: Optional[str] = None
 ) -> dict:
@@ -198,14 +218,14 @@ async def radarr_grab_release(
 # ============================================================================
 # RADARR (Movies) — new management tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_quality_profiles() -> list[dict]:
     """List Radarr quality profiles (READ-ONLY) as [{id, name}]."""
     data = await _require(config.RADARR, "Radarr").get("qualityprofile")
     return [{"id": p.get("id"), "name": p.get("name")} for p in data]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_root_folders() -> list[dict]:
     """List Radarr root folders (READ-ONLY) as [{id, path, freeSpace}]."""
     data = await _require(config.RADARR, "Radarr").get("rootfolder")
@@ -215,21 +235,21 @@ async def radarr_root_folders() -> list[dict]:
     ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_tags() -> list[dict]:
     """List Radarr tags (READ-ONLY) as [{id, label}]."""
     data = await _require(config.RADARR, "Radarr").get("tag")
     return [{"id": t.get("id"), "label": t.get("label")} for t in data]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def radarr_add_tag(label: str) -> dict:
     """Create a new Radarr tag. WRITE ACTION. Returns the created {id, label}."""
     r = await _require(config.RADARR, "Radarr").post("tag", json={"label": label})
     return {"id": r.get("id"), "label": r.get("label")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_movie_detail(movie_id: int) -> dict:
     """Full detail for one movie (READ-ONLY): title, year, monitored, hasFile,
     path, current quality and on-disk size."""
@@ -248,7 +268,7 @@ async def radarr_movie_detail(movie_id: int) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_edit_movie(
     movie_id: int,
     monitored: Optional[bool] = None,
@@ -288,7 +308,7 @@ async def radarr_edit_movie(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def radarr_add_movie(
     tmdb_id: int,
     quality_profile_id: int,
@@ -330,7 +350,7 @@ async def radarr_add_movie(
     return {"action": "added", "id": r.get("id"), "title": r.get("title"), "year": r.get("year")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_delete_movie(
     movie_id: int, delete_files: bool = False, confirm: bool = False
 ) -> dict:
@@ -359,7 +379,7 @@ async def radarr_delete_movie(
     return {**preview, "action": "deleted", "deleteHttpStatus": status}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_queue_remove(
     queue_ids: list[int],
     remove_from_client: bool = True,
@@ -409,7 +429,7 @@ async def radarr_queue_remove(
     return {**preview, "action": "removed", "deleteHttpStatus": status}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_history(movie_id: Optional[int] = None, limit: int = 30) -> dict:
     """Recent Radarr history (grabs, imports, deletions). READ-ONLY.
 
@@ -438,7 +458,7 @@ async def radarr_history(movie_id: Optional[int] = None, limit: int = 30) -> dic
     return {"count": len(out), "history": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_custom_formats(
     apply_dv_avoidance: bool = False,
     dv_score: int = -10000,
