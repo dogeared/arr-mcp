@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_diagnose_import shows import messages, matching download history and a suggested next check without modifying the queue.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
