@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- emby_sessions summarizes active playback without exposing file paths or viewer identities.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed

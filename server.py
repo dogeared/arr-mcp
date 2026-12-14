@@ -26,6 +26,7 @@ from mcp_instance import mcp
 
 # Importing these modules registers all tools on `mcp` as a side effect.
 import tools.common  # noqa: F401,E402
+import tools.emby  # noqa: F401,E402
 import tools.sonarr  # noqa: F401,E402
 import tools.radarr  # noqa: F401,E402
 import tools.prowlarr  # noqa: F401,E402
