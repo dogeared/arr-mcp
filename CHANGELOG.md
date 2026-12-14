@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- stack_health checks services in parallel with a five-second deadline each. Set detailed=True for timing and failure reasons.
 ## [6.3.5] - 2026-12-13
 
 ### Fixed
