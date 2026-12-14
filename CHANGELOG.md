@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Clearing a series blocklist now includes entries after the first page and stops on inconsistent results.
 ## [6.3.3] - 2026-12-13
 
 ### Added
