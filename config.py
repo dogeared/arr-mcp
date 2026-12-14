@@ -143,3 +143,6 @@ SONARR_INSTANCES = _instances("SONARR")
 RADARR_INSTANCES = _instances("RADARR")
 
 MCP_LOG_CALLS = _bool("MCP_LOG_CALLS")
+
+MCP_VIEWER_TOKEN = os.getenv("MCP_VIEWER_TOKEN", "").strip()
+MCP_OPERATOR_TOKEN = os.getenv("MCP_OPERATOR_TOKEN", "").strip()

@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Optional viewer and operator bearer tokens get separate tool catalogs and sessions.
 ## [6.7.3] - 2026-12-14
 
 ### Added
