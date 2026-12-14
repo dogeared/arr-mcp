@@ -5,10 +5,14 @@ The `_*` helpers here are imported by the per-service tool modules.
 """
 from __future__ import annotations
 
+import asyncio
+from collections import Counter
 from math import ceil
+from time import monotonic
 
 import httpx
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -46,8 +50,8 @@ def _brief_series(s: dict) -> dict:
     }
 
 
-def _brief_queue_item(x: dict) -> dict:
-    return {
+def _brief_queue_item(x: dict, detailed: bool = False) -> dict:
+    item = {
         "id": x.get("id"),
         "title": x.get("title"),
         "series": (x.get("series") or {}).get("title"),
@@ -60,6 +64,20 @@ def _brief_queue_item(x: dict) -> dict:
         "sizeleft": x.get("sizeleft"),
         "timeleft": x.get("timeleft"),
     }
+
+    if detailed:
+        item.update({
+            "movieId": x.get("movieId") or (x.get("movie") or {}).get("id"),
+            "seriesId": x.get("seriesId") or item["seriesId"],
+            "episodeId": x.get("episodeId"),
+            "downloadClient": x.get("downloadClient"),
+            "downloadId": x.get("downloadId"),
+            "statusMessages": [
+                {"title": group.get("title"), "messages": (group.get("messages") or [])[:10]}
+                for group in (x.get("statusMessages") or [])[:10]
+            ],
+        })
+    return item
 
 
 async def _queue_records(client, include: str) -> list[dict]:
@@ -83,7 +101,8 @@ async def _queue_records(client, include: str) -> list[dict]:
 
 def _is_stuck(x: dict) -> bool:
     return (
-        x.get("status") in ("failed", "warning")
+        x.get("status") in ("failed", "warning", "downloadClientUnavailable")
+        or x.get("trackedDownloadState") in ("importBlocked", "failedPending", "failed")
         or x.get("trackedDownloadStatus") in ("warning", "error")
     )
 
@@ -109,21 +128,70 @@ def _brief_release(r: dict) -> dict:
 # ============================================================================
 # HEALTH / OVERVIEW
 # ============================================================================
-@mcp.tool()
-async def stack_health() -> dict:
-    """Ping every configured service and report which are up. Cheap and safe;
-    use this first to confirm the stack is reachable before other calls.
-    Also reports this server's own version under `arr_mcp_version`."""
-    out: dict = {"arr_mcp_version": __version__}
-    for name, client in config.ALL_SERVICES.items():
-        if client is None:
-            out[name] = "not_configured"
-        else:
-            out[name] = "up" if await client.ping() else "DOWN"
-    return out
+HEALTH_TIMEOUT = 5.0
 
 
-@mcp.tool()
+async def _probe(client) -> dict:
+    if client is None:
+        return {"status": "not_configured"}
+    start = monotonic()
+    result = {"status": "DOWN"}
+    try:
+        async with asyncio.timeout(HEALTH_TIMEOUT):
+            await client.get(client.status_path)
+        result["status"] = "up"
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        result["reason"] = "authentication_failed" if code in (401, 403) else f"http_{code}"
+    except (TimeoutError, httpx.TimeoutException):
+        result["reason"] = "timeout"
+    except httpx.RequestError:
+        result["reason"] = "connection_failed"
+    except Exception:
+        result["reason"] = "unexpected_response"
+    result["latency_ms"] = round((monotonic() - start) * 1000)
+    return result
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
+async def stack_health(detailed: bool = False) -> dict:
+    """Check service reachability concurrently, with a five-second deadline per service.
+    Use this first to check the stack. Includes the server version in arr_mcp_version.
+    Set detailed=True for latency and failure reasons. A successful status check
+    does not guarantee permission to call every endpoint."""
+    services = config.ALL_SERVICES
+    results = await asyncio.gather(*(_probe(c) for c in services.values()))
+    return {
+        "arr_mcp_version": __version__,
+        **{name: result if detailed else result["status"]
+           for name, result in zip(services, results)},
+    }
+
+
+def _rejection_summary(releases: list[dict]) -> dict:
+    """Count each reason at most once per release, before display truncation."""
+    reasons = Counter()
+    rejected = unknown = temporary = 0
+    for release in releases:
+        if release.get("temporarilyRejected"):
+            temporary += 1
+        messages = {msg.strip() for msg in release.get("rejections") or [] if msg and msg.strip()}
+        if messages or release.get("rejected") is True or release.get("temporarilyRejected"):
+            rejected += 1
+            reasons.update(messages or {"No reason supplied"})
+        elif release.get("rejected") is not False:
+            unknown += 1
+    ranked = sorted(reasons.items(), key=lambda pair: (-pair[1], pair[0]))
+    return {
+        "total": len(releases), "rejected": rejected, "unknown": unknown,
+        "temporarilyRejected": temporary,
+        "notRejected": len(releases) - rejected - unknown,
+        "reasons": [{"reason": reason, "releases": count} for reason, count in ranked[:20]],
+        "omittedReasons": max(0, len(ranked) - 20),
+    }
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def stack_trace_request(request_id: int) -> dict:
     """Trace one Seerr request through the configured Radarr or Sonarr and Jellyfin.
     Read-only. Matches by external ID. A series match does not prove all requested
