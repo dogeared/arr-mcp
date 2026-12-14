@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **73 tools** covering day-to-day media management: health checks, library
+- **75 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -296,7 +296,9 @@ description, which your MCP client shows to the model.
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `jellyseerr_requests` | `filter`?, `take`? | read | Recent media requests. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_requests` | `filter`?, `take`?, `requested_by`? | read | Recent media requests. Use `requested_by` for a Seerr user ID. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_create_request` | `media_type`, `tmdb_id`, `seasons`?, `is_4k`?, `confirm`? | guarded write | Request a movie or explicit TV seasons as the API user. May start downloads. |
+| `jellyseerr_retry_request` | `request_id`, `confirm`? | guarded write | Retry a failed request on Seerr. Other states return HTTP 409. |
 | `jellyseerr_request_detail` | `request_id` | read | Full detail for one media request . |
 | `jellyseerr_update_request` | `request_id`, `action`, `confirm`? | guarded write | Approve or decline a media request. |
 | `jellyseerr_media_search` | `query`, `limit`? | read | Search Jellyseerr for media . |

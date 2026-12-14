@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Request movies or specific TV seasons, retry failed Seerr requests and filter requests by user ID.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
