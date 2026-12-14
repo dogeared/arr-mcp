@@ -367,6 +367,9 @@ rather than a public issue.
 
 ## Troubleshooting
 
+Unhandled service HTTP errors use MCP tool errors with JSON fields `category`, `status` and `retryable`. Only transient GET failures are marked retryable. Check state before repeating a write after a timeout. Tools that already return their own error dictionaries keep those responses.
+
+
 | Symptom | Likely cause |
 |---|---|
 | Container exits with `MCP_AUTH_TOKEN is empty` | Set the token in `.env` (see Quick start). |
