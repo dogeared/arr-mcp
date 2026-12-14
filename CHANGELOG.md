@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.5.0] - 2026-12-14
+
 ### Added
 - Added regression coverage for authenticated HTTP initialization, discovery, tool calls and validation.
+
 ## [6.4.5] - 2026-12-14
 
 ### Added
@@ -209,7 +212,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.4.5...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.5.0...HEAD
+[6.5.0]: https://github.com/dogeared/arr-mcp/compare/v6.4.5...v6.5.0
 [6.4.5]: https://github.com/dogeared/arr-mcp/compare/v6.4.4...v6.4.5
 [6.4.4]: https://github.com/dogeared/arr-mcp/compare/v6.4.3...v6.4.4
 [6.4.3]: https://github.com/dogeared/arr-mcp/compare/v6.4.2...v6.4.3
