@@ -205,16 +205,14 @@ async def bazarr_download_episode_subtitle(
 # ============================================================================
 # Sync is Bazarr's `PATCH /subtitles` action=sync. It runs ffsubsync against the
 # episode/movie audio to fix a constant time offset (e.g. a subtitle timed for a
-# different release). Required fields: action, language, type, id; `path` and
-# `reference` are optional but `path` makes the target unambiguous when an item
-# has several subtitles in one language.
+# different release). Sync requires an indexed path. The reference is optional.
 async def _find_subtitle_path(
     client, endpoint: str, id_param: str, media_id: int,
     language: str, hi: bool, forced: bool, extra_params: dict | None = None,
 ) -> str | None:
     """Best-effort lookup of an existing subtitle's on-disk path from Bazarr.
 
-    Returns None on any failure (path is optional for the sync call)."""
+    Return None if no indexed path can be verified. Bazarr requires a path for sync."""
     try:
         params = {id_param: media_id}
         if extra_params:
@@ -250,9 +248,10 @@ async def bazarr_sync_episode_subtitle(
     GUARDED WRITE (FORM-encoded PATCH subtitles, action=sync). Fixes a constant
     time offset (subs timed for a different release). The subtitle is matched by
     episode + language (+ hi/forced); its on-disk path is looked up automatically
-    for an unambiguous target. `reference` optionally pins an audio track
+    and sync stops if no indexed path matches. `reference` optionally pins an audio track
     (e.g. "a:0") or a subtitle path; default lets Bazarr choose. ffsubsync can be
-    slow, so a generous timeout is used. confirm=False previews; confirm=True syncs.
+    slow, so a generous timeout is used. Sync requires an indexed path matching language, hi and forced.
+    confirm=False previews; confirm=True syncs.
     """
     client = _require(config.BAZARR, "Bazarr")
     try:
@@ -275,8 +274,12 @@ async def bazarr_sync_episode_subtitle(
         "original_format": _bstr(False),
         "max_offset_seconds": max_offset_seconds,
     }
-    if sub_path:
-        form["path"] = sub_path
+    if not sub_path:
+        return {
+            "action": "error", "resolved_path": None, "params": form,
+            "note": "Cannot verify a subtitle path. Check Bazarr connectivity, indexed subtitles, language and flags.",
+        }
+    form["path"] = sub_path
     if reference:
         form["reference"] = reference
     if not confirm:
@@ -305,6 +308,7 @@ async def bazarr_sync_movie_subtitle(
 
     GUARDED WRITE (FORM-encoded PATCH subtitles, action=sync). Same behaviour as
     bazarr_sync_episode_subtitle but for a movie (type=movie, id=radarr_id).
+    Sync requires an indexed path matching language, hi and forced.
     confirm=False previews; confirm=True syncs.
     """
     client = _require(config.BAZARR, "Bazarr")
@@ -321,8 +325,12 @@ async def bazarr_sync_movie_subtitle(
         "original_format": _bstr(False),
         "max_offset_seconds": max_offset_seconds,
     }
-    if sub_path:
-        form["path"] = sub_path
+    if not sub_path:
+        return {
+            "action": "error", "resolved_path": None, "params": form,
+            "note": "Cannot verify a subtitle path. Check Bazarr connectivity, indexed subtitles, language and flags.",
+        }
+    form["path"] = sub_path
     if reference:
         form["reference"] = reference
     if not confirm:

@@ -64,7 +64,8 @@ async def radarr_queue(only_stuck: bool = False) -> dict:
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def radarr_delete_moviefile(
-    movie_id: int, confirm: bool = False, trigger_import: bool = True
+    movie_id: int, confirm: bool = False, trigger_import: bool = True,
+    expected_file_id: Optional[int] = None,
 ) -> dict:
     """Delete a movie's current file so a blocked/pending replacement can import.
 
@@ -77,7 +78,9 @@ async def radarr_delete_moviefile(
     preview of exactly what *would* be deleted (title, path, quality, size) plus
     whether a matching download is waiting in the queue. Re-call with
     `confirm=True` to actually delete. Only ever touches the single `movie_id`
-    given — never a bulk/library operation.
+    given — never a bulk/library operation. Pass the preview's fileId as
+    expected_file_id when confirming. Without it the current file is deleted
+    even if it changed since preview (legacy behavior).
 
     `trigger_import=True` (default) fires RefreshMonitoredDownloads afterward so a
     completed replacement already in the queue imports without waiting for the
@@ -121,9 +124,14 @@ async def radarr_delete_moviefile(
 
     if not confirm:
         preview["action"] = "preview"
-        preview["note"] = "Nothing deleted. Re-call with confirm=True to delete this file."
+        preview["note"] = "Nothing deleted. Re-call with confirm=True and expected_file_id set to fileId."
         return preview
 
+    if expected_file_id is not None and expected_file_id != file_id:
+        return {
+            **preview, "action": "error", "expectedFileId": expected_file_id,
+            "note": "The movie file changed. Nothing deleted. Preview again.",
+        }
     status = await client.delete(f"moviefile/{file_id}")
     result = {**preview, "action": "deleted", "deleteHttpStatus": status}
     if trigger_import:
