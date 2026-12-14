@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Use lidarr_artists and lidarr_albums to browse music and check track counts.
 ## [6.6.2] - 2026-12-14
 
 ### Added

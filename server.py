@@ -29,6 +29,7 @@ from mcp_instance import mcp
 import tools.common  # noqa: F401,E402
 import tools.qbittorrent  # noqa: F401,E402
 import tools.sabnzbd  # noqa: F401,E402
+import tools.lidarr  # noqa: F401,E402
 import tools.sonarr  # noqa: F401,E402
 import tools.radarr  # noqa: F401,E402
 import tools.prowlarr  # noqa: F401,E402
