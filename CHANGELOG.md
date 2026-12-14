@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.3.1] - 2026-12-13
+
 ### Fixed
 - Sonarr skips the whole deletion if any episode file cannot be verified, and reports which IDs need attention.
 
@@ -150,7 +152,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.1...HEAD
+[6.3.1]: https://github.com/dogeared/arr-mcp/compare/v6.3.0...v6.3.1
 [6.3.0]: https://github.com/dogeared/arr-mcp/compare/v6.2.6...v6.3.0
 [6.2.6]: https://github.com/dogeared/arr-mcp/compare/v6.2.5...v6.2.6
 [6.2.5]: https://github.com/dogeared/arr-mcp/compare/v6.2.4...v6.2.5
