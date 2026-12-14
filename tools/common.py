@@ -5,7 +5,11 @@ The `_*` helpers here are imported by the per-service tool modules.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from math import ceil
+from typing import Literal
+
+import httpx
 
 from mcp_instance import mcp
 
@@ -119,3 +123,75 @@ async def stack_health() -> dict:
         else:
             out[name] = "up" if await client.ping() else "DOWN"
     return out
+
+
+@mcp.tool()
+async def stack_diagnose_missing(media_type: Literal["episode", "movie"], media_id: int) -> dict:
+    """Check one Sonarr episode ID or Radarr movie ID for a file, monitoring,
+    queue activity and manager/indexer health. No search, grab or changes.
+    Warnings are context and may be unrelated to this particular title."""
+    if media_type not in ("episode", "movie") or media_id <= 0:
+        raise ValueError("Supply episode or movie and a positive local ID")
+    movie = media_type == "movie"
+    service = "radarr" if movie else "sonarr"
+    client = _require(config.ALL_SERVICES[service], service)
+    try:
+        record = await client.get(f"{media_type}/{media_id}")
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            return {"service": service, "id": media_id, "status": "not_found"}
+        raise
+    if record.get("id") != media_id:
+        raise ValueError("Manager returned a different ID")
+    result = {
+        "service": service, "id": media_id, "title": record.get("title"),
+        "hasFile": record.get("hasFile"), "monitored": record.get("monitored"),
+    }
+    future = False
+    if movie:
+        result.update({key: record.get(key) for key in (
+            "minimumAvailability", "isAvailable", "inCinemas", "digitalRelease", "physicalRelease",
+        )})
+    else:
+        result["airDateUtc"] = record.get("airDateUtc")
+        try:
+            future = datetime.fromisoformat(result["airDateUtc"]) > datetime.now(timezone.utc)
+        except (ValueError, TypeError):
+            pass
+    if not movie and record.get("seriesId"):
+        series = await client.get(f"series/{record['seriesId']}")
+        result["seriesMonitored"] = series.get("monitored")
+        result["seasonMonitored"] = next((
+            season.get("monitored") for season in series.get("seasons") or []
+            if season.get("seasonNumber") == record.get("seasonNumber")
+        ), None)
+    queue = await _queue_records(client, "includeMovie" if movie else "includeEpisode")
+    related = [row for row in queue if row.get(media_type + "Id") == media_id]
+    result["queueIds"] = [r.get("id") for r in related[:20]]
+    result["queueCount"] = len(related)
+    for name, app in ((service, client), ("prowlarr", config.PROWLARR)):
+        if app is None:
+            result[name + "Health"] = "not_configured"
+            continue
+        try:
+            health = await app.get("health")
+            if not isinstance(health, list):
+                raise ValueError("Expected health list")
+            result[name + "Health"] = [
+                {"type": item.get("type"), "source": item.get("source")} for item in health[:10]
+            ]
+        except (httpx.HTTPError, ValueError):
+            result[name + "Health"] = "unavailable"
+    if result["hasFile"]:
+        result["next"] = "The manager reports a file. Check media server indexing and library paths."
+    elif related:
+        result["next"] = "Inspect the matching queue entries before starting another search."
+    elif future:
+        result["next"] = "The episode has not aired yet according to Sonarr."
+    elif movie and result.get("isAvailable") is False:
+        result["next"] = "Radarr reports this movie is not yet available. Check minimum availability."
+    elif any(result.get(k) is False for k in ("monitored", "seriesMonitored")):
+        result["next"] = "Check monitoring settings before expecting an automatic grab."
+    else:
+        result["next"] = "Check release timing, health warnings and interactive search rejections."
+    return result

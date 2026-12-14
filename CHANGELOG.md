@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_diagnose_missing brings together monitoring, queue, file and health evidence from the manager and Prowlarr.
+
 ## [6.3.0] - 2026-12-13
 
 ### Fixed
