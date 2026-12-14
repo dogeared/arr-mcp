@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.5.4] - 2026-12-14
+
 ### Added
 - Use sonarr_explain_rejections and radarr_explain_rejections to count rejection reasons without grabbing anything.
+
 ## [6.5.3] - 2026-12-14
 
 ### Added
@@ -229,7 +232,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.5.3...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.5.4...HEAD
+[6.5.4]: https://github.com/dogeared/arr-mcp/compare/v6.5.3...v6.5.4
 [6.5.3]: https://github.com/dogeared/arr-mcp/compare/v6.5.2...v6.5.3
 [6.5.2]: https://github.com/dogeared/arr-mcp/compare/v6.5.1...v6.5.2
 [6.5.1]: https://github.com/dogeared/arr-mcp/compare/v6.5.0...v6.5.1
