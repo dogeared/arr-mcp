@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Queue tools can include import messages and download identifiers with detailed=True. Stuck filtering now finds blocked imports and unavailable clients.
 ## [6.5.0] - 2026-12-14
 
 ### Added

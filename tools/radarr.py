@@ -64,12 +64,13 @@ async def radarr_search_movies(movie_ids: list[int]) -> dict:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def radarr_queue(only_stuck: bool = False) -> dict:
-    """Current Radarr download queue (brief). `only_stuck=True` filters to
-    failed/warning items."""
+async def radarr_queue(only_stuck: bool = False, detailed: bool = False) -> dict:
+    """Current Radarr download queue. only_stuck filters to warnings, failures,
+    blocked imports and unavailable clients. Set detailed=True for media and client
+    IDs and up to ten groups of ten status messages, which may include local paths."""
     client = _require(config.RADARR, "Radarr")
     records = await _queue_records(client, "includeMovie")
-    items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
+    items = [_brief_queue_item(x, detailed) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
 

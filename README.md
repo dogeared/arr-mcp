@@ -231,7 +231,7 @@ description, which your MCP client shows to the model.
 | `sonarr_missing_episodes` | `series_id` | read | Monitored, already-aired episodes for a series that have no file yet — i.e. the gaps. Returns season/episode/title/airDate. |
 | `sonarr_search_episodes` | `episode_ids` | write | Trigger an indexer search for specific episodes by episodeId (get IDs from sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match. |
 | `sonarr_search_season` | `series_id`, `season_number` | write | Trigger a full-season search (prefers season packs) for one season. WRITE ACTION: may grab a season pack and queue downloads. |
-| `sonarr_queue` | `only_stuck`? | read | Current Sonarr download queue (brief). `only_stuck=True` returns just the failed/warning items — useful for spotting imports that need attention. |
+| `sonarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
 | `sonarr_blocklist_clear` | `series_id` | write | Clear ALL blocklist entries for one series so previously-failed releases can be re-grabbed.  Scoped to the given series only. |
 | `sonarr_lookup` | `term` | read | Search for a series to add (TVDB lookup by name). Read-only; does not add. |
 | `sonarr_episode_files` | `series_id`, `season`? | read | Per-episode file inventory for a series . Optionally one `season`. |
@@ -259,7 +259,7 @@ description, which your MCP client shows to the model.
 | `radarr_health` | none | read | Radarr health-check warnings/errors. Empty list means healthy. |
 | `radarr_movies` | `query`?, `missing_only`?, `offset`?, `limit`? | read | List tracked movies (brief). `query` filters by title substring; `missing_only=True` returns only monitored movies without a file. |
 | `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
-| `radarr_queue` | `only_stuck`? | read | Current Radarr download queue (brief). `only_stuck=True` filters to failed/warning items. |
+| `radarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
 | `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |
 | `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
