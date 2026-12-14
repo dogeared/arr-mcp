@@ -105,12 +105,13 @@ async def sonarr_search_season(series_id: int, season_number: int) -> dict:
 
 
 @mcp.tool()
-async def sonarr_queue(only_stuck: bool = False) -> dict:
-    """Current Sonarr download queue (brief). `only_stuck=True` returns just the
-    failed/warning items — useful for spotting imports that need attention."""
+async def sonarr_queue(only_stuck: bool = False, detailed: bool = False) -> dict:
+    """Current Sonarr download queue. only_stuck filters to warnings, failures,
+    blocked imports and unavailable clients. Set detailed=True for media and client
+    IDs and up to ten groups of ten status messages, which may include local paths."""
     client = _require(config.SONARR, "Sonarr")
     records = await _queue_records(client, "includeSeries")
-    items = [_brief_queue_item(x) for x in records if (only_stuck is False or _is_stuck(x))]
+    items = [_brief_queue_item(x, detailed) for x in records if (only_stuck is False or _is_stuck(x))]
     return {"count": len(items), "items": items}
 
 

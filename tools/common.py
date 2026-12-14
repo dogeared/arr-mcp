@@ -44,8 +44,8 @@ def _brief_series(s: dict) -> dict:
     }
 
 
-def _brief_queue_item(x: dict) -> dict:
-    return {
+def _brief_queue_item(x: dict, detailed: bool = False) -> dict:
+    item = {
         "id": x.get("id"),
         "title": x.get("title"),
         "series": (x.get("series") or {}).get("title"),
@@ -58,6 +58,20 @@ def _brief_queue_item(x: dict) -> dict:
         "sizeleft": x.get("sizeleft"),
         "timeleft": x.get("timeleft"),
     }
+
+    if detailed:
+        item.update({
+            "movieId": x.get("movieId") or (x.get("movie") or {}).get("id"),
+            "seriesId": x.get("seriesId") or item["seriesId"],
+            "episodeId": x.get("episodeId"),
+            "downloadClient": x.get("downloadClient"),
+            "downloadId": x.get("downloadId"),
+            "statusMessages": [
+                {"title": group.get("title"), "messages": (group.get("messages") or [])[:10]}
+                for group in (x.get("statusMessages") or [])[:10]
+            ],
+        })
+    return item
 
 
 async def _queue_records(client, include: str) -> list[dict]:
@@ -81,7 +95,8 @@ async def _queue_records(client, include: str) -> list[dict]:
 
 def _is_stuck(x: dict) -> bool:
     return (
-        x.get("status") in ("failed", "warning")
+        x.get("status") in ("failed", "warning", "downloadClientUnavailable")
+        or x.get("trackedDownloadState") in ("importBlocked", "failedPending", "failed")
         or x.get("trackedDownloadStatus") in ("warning", "error")
     )
 
