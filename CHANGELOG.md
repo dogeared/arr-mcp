@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.10.0] - 2026-12-14
+
 ### Fixed
 - Read-only mode and the viewer/operator tokens now include the read tools added since 6.4.3, such as the download-client, Lidarr and diagnosis tools. Tests now fail if a new read tool is missing from either list.
 
@@ -330,7 +332,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.9.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.10.0...HEAD
+[6.10.0]: https://github.com/dogeared/arr-mcp/compare/v6.9.0...v6.10.0
 [6.9.0]: https://github.com/dogeared/arr-mcp/compare/v6.8.1...v6.9.0
 [6.8.1]: https://github.com/dogeared/arr-mcp/compare/v6.8.0...v6.8.1
 [6.8.0]: https://github.com/dogeared/arr-mcp/compare/v6.7.3...v6.8.0
