@@ -114,9 +114,16 @@ app = _BearerAuth(
 
 
 if __name__ == "__main__":
+    import argparse
     import sys
 
     import uvicorn
+
+    parser = argparse.ArgumentParser(description="Start arr-mcp")
+    parser.add_argument("--stdio", action="store_true", help="Use local MCP standard input/output only")
+    if parser.parse_args().stdio:
+        mcp.run(transport="stdio")
+        sys.exit(0)
 
     if not config.MCP_AUTH_TOKEN:
         if not config.MCP_ALLOW_UNAUTHENTICATED:

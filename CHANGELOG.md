@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Start with --stdio for local clients. HTTP remains the default and still requires a bearer token unless explicitly disabled.
 ## [6.4.4] - 2026-12-14
 
 ### Added
