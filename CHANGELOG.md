@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.6.5] - 2026-12-14
+
 ### Added
 - tautulli_activity reports streams, transcodes and bandwidth without returning individual viewer sessions.
+
 ## [6.6.4] - 2026-12-14
 
 ### Added
@@ -269,7 +272,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.4...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.6.5...HEAD
+[6.6.5]: https://github.com/dogeared/arr-mcp/compare/v6.6.4...v6.6.5
 [6.6.4]: https://github.com/dogeared/arr-mcp/compare/v6.6.3...v6.6.4
 [6.6.3]: https://github.com/dogeared/arr-mcp/compare/v6.6.2...v6.6.3
 [6.6.2]: https://github.com/dogeared/arr-mcp/compare/v6.6.1...v6.6.2
