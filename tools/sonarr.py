@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 import httpx
+from mcp.types import ToolAnnotations
 
 from mcp_instance import mcp
 
@@ -14,14 +15,14 @@ from tools.common import _queue_records, _records, _brief_queue_item, _brief_rel
 # ============================================================================
 # SONARR (TV) — existing tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_health() -> list[dict]:
     """Sonarr's own health-check warnings/errors (indexers, download clients,
     disk space, etc.). Empty list means Sonarr reports itself healthy."""
     return await _require(config.SONARR, "Sonarr").get("health")
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_series(query: Optional[str] = None) -> list[dict]:
     """List tracked TV series (brief: id, title, monitored, have/total counts).
     Optional `query` filters by case-insensitive substring of the title."""
@@ -33,7 +34,7 @@ async def sonarr_series(query: Optional[str] = None) -> list[dict]:
     return sorted(items, key=lambda s: (s["title"] or "").lower())
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_series_detail(series_id: int) -> dict:
     """Full detail for one series, plus a per-season have/total breakdown."""
     s = await _require(config.SONARR, "Sonarr").get(f"series/{series_id}")
@@ -49,7 +50,7 @@ async def sonarr_series_detail(series_id: int) -> dict:
     return {**_brief_series(s), "path": s.get("path"), "seasons": seasons}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_missing_episodes(series_id: int) -> list[dict]:
     """Monitored, already-aired episodes for a series that have no file yet —
     i.e. the gaps. Returns season/episode/title/airDate."""
@@ -81,7 +82,7 @@ async def sonarr_missing_episodes(series_id: int) -> list[dict]:
     return sorted(out, key=lambda x: (x["season"], x["episode"]))
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_search_episodes(episode_ids: list[int]) -> dict:
     """Trigger an indexer search for specific episodes by episodeId (get IDs from
     sonarr_missing_episodes). WRITE ACTION: queues downloads if releases match."""
@@ -91,7 +92,7 @@ async def sonarr_search_episodes(episode_ids: list[int]) -> dict:
     return {"commandId": r.get("id"), "status": r.get("status")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_search_season(series_id: int, season_number: int) -> dict:
     """Trigger a full-season search (prefers season packs) for one season.
     WRITE ACTION: may grab a season pack and queue downloads."""
@@ -106,7 +107,7 @@ async def sonarr_search_season(series_id: int, season_number: int) -> dict:
     return {"commandId": r.get("id"), "status": r.get("status")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_queue(only_stuck: bool = False) -> dict:
     """Current Sonarr download queue (brief). `only_stuck=True` returns just the
     failed/warning items — useful for spotting imports that need attention."""
@@ -116,7 +117,7 @@ async def sonarr_queue(only_stuck: bool = False) -> dict:
     return {"count": len(items), "items": items}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_blocklist_clear(series_id: int) -> dict:
     """Clear ALL blocklist entries for one series so previously-failed releases
     can be re-grabbed. WRITE ACTION. Scoped to the given series only."""
@@ -157,7 +158,7 @@ async def sonarr_blocklist_clear(series_id: int) -> dict:
     return {"cleared": len(ids)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_lookup(term: str) -> list[dict]:
     """Search for a series to add (TVDB lookup by name). Read-only; does not add."""
     data = await _require(config.SONARR, "Sonarr").get(
@@ -169,7 +170,7 @@ async def sonarr_lookup(term: str) -> list[dict]:
     ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_episode_files(series_id: int, season: Optional[int] = None) -> dict:
     """Per-episode file inventory for a series (READ-ONLY). Optionally one `season`.
 
@@ -210,7 +211,7 @@ async def sonarr_episode_files(series_id: int, season: Optional[int] = None) -> 
     return {"seriesId": series_id, "count": len(out), "episodes": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_delete_episode_files(
     episode_file_ids: list[int], confirm: bool = False
 ) -> dict:
@@ -268,7 +269,7 @@ async def sonarr_delete_episode_files(
     return {"action": "deleted", "count": len(episode_file_ids), "deleteHttpStatus": status, "files": preview}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_monitor_episodes(episode_ids: list[int], monitored: bool) -> dict:
     """(Un)monitor specific episodes by episode id (`epId` from sonarr_episode_files).
 
@@ -284,7 +285,7 @@ async def sonarr_monitor_episodes(episode_ids: list[int], monitored: bool) -> di
 # ============================================================================
 # SONARR (TV) — new management tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_quality_profiles() -> list[dict]:
     """List Sonarr quality profiles (READ-ONLY) as [{id, name}]. Use the id when
     adding or editing a series."""
@@ -292,7 +293,7 @@ async def sonarr_quality_profiles() -> list[dict]:
     return [{"id": p.get("id"), "name": p.get("name")} for p in data]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_root_folders() -> list[dict]:
     """List Sonarr root folders (READ-ONLY) as [{id, path, freeSpace}]. Use a path
     when adding a series."""
@@ -303,21 +304,21 @@ async def sonarr_root_folders() -> list[dict]:
     ]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_tags() -> list[dict]:
     """List Sonarr tags (READ-ONLY) as [{id, label}]."""
     data = await _require(config.SONARR, "Sonarr").get("tag")
     return [{"id": t.get("id"), "label": t.get("label")} for t in data]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_add_tag(label: str) -> dict:
     """Create a new Sonarr tag. WRITE ACTION. Returns the created {id, label}."""
     r = await _require(config.SONARR, "Sonarr").post("tag", json={"label": label})
     return {"id": r.get("id"), "label": r.get("label")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_edit_series(
     series_id: int,
     monitored: Optional[bool] = None,
@@ -381,7 +382,7 @@ async def sonarr_edit_series(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_add_series(
     tvdb_id: int,
     quality_profile_id: int,
@@ -432,7 +433,7 @@ async def sonarr_add_series(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_delete_series(
     series_id: int, delete_files: bool = False, confirm: bool = False
 ) -> dict:
@@ -463,7 +464,7 @@ async def sonarr_delete_series(
     return {**preview, "action": "deleted", "deleteHttpStatus": status}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_monitor_season(
     series_id: int, season_number: int, monitored: bool
 ) -> dict:
@@ -494,7 +495,7 @@ async def sonarr_monitor_season(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_interactive_search(episode_id: int, limit: int = 30) -> dict:
     """Interactive/manual release search for one episode (READ-ONLY).
 
@@ -508,7 +509,7 @@ async def sonarr_interactive_search(episode_id: int, limit: int = 30) -> dict:
     return {"count": len(rels), "releases": rels[:limit]}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_grab_release(
     guid: str, indexer_id: int, confirm: bool = False, title: Optional[str] = None
 ) -> dict:
@@ -540,7 +541,7 @@ async def sonarr_grab_release(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def sonarr_queue_remove(
     queue_ids: list[int],
     remove_from_client: bool = True,
@@ -590,7 +591,7 @@ async def sonarr_queue_remove(
     return {**preview, "action": "removed", "deleteHttpStatus": status}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_history(series_id: Optional[int] = None, limit: int = 30) -> dict:
     """Recent Sonarr history (grabs, imports, deletions). READ-ONLY.
 
@@ -619,14 +620,14 @@ async def sonarr_history(series_id: Optional[int] = None, limit: int = 30) -> di
     return {"count": len(out), "history": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def sonarr_release_profiles() -> list[dict]:
     """List Sonarr release profiles (READ-ONLY). Release profiles hold
     must-contain (`required`) and must-not-contain (`ignored`) term lists."""
     return await _require(config.SONARR, "Sonarr").get("releaseprofile")
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
 async def sonarr_add_release_profile(
     must_not_contain: list[str] = [],
     must_contain: list[str] = [],

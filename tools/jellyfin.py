@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BeforeValidator
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -44,7 +45,7 @@ _ENCODING_FIELDS = [
 # ============================================================================
 # JELLYFIN (Media server) — read-only
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyfin_encoding_config() -> dict:
     """Jellyfin transcoding/encoding configuration (READ-ONLY).
 
@@ -59,7 +60,7 @@ async def jellyfin_encoding_config() -> dict:
     return out
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyfin_sessions() -> dict:
     """Active Jellyfin playback sessions (READ-ONLY).
 
@@ -106,7 +107,7 @@ async def jellyfin_sessions() -> dict:
     return {"playing": len(out), "sessions": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyfin_pgs_scan(
     item_type: str = "both",
     only_missing_text: bool = False,
@@ -308,7 +309,7 @@ async def _refresh_item(client, item_id: str, replace_images: bool, replace_meta
     return await client.post_raw(path)
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def jellyfin_missing_images(
     item_type: ArtworkItems = "both",
     image_type: ArtworkType = "primary",
@@ -339,7 +340,7 @@ async def jellyfin_missing_images(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def jellyfin_refresh_item(
     item_id: Optional[str] = None,
     series_name: Optional[str] = None,
@@ -478,7 +479,7 @@ async def _find_series(client, name: str):
     return {"id": pick.get("Id"), "name": pick.get("Name"), "year": pick.get("ProductionYear")}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def jellyfin_refresh_missing(
     item_type: ArtworkItems = "both",
     image_type: ArtworkType = "primary",

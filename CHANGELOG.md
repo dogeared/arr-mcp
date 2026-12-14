@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- MCP clients can distinguish read tools from tools that may change your stack. These hints do not enforce permissions.
 ## [6.4.0] - 2026-12-13
 
 ### Changed

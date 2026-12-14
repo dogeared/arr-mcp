@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -26,7 +27,7 @@ def _bstr(x: bool) -> str:
 # ============================================================================
 # BAZARR (Subtitles) — existing tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def bazarr_status() -> Any:
     """Bazarr system status (reachability + version)."""
     return await _require(config.BAZARR, "Bazarr").get("system/status")
@@ -35,7 +36,7 @@ async def bazarr_status() -> Any:
 # ============================================================================
 # BAZARR (Subtitles) — new management tools
 # ============================================================================
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def bazarr_wanted_series(limit: int = 100) -> dict:
     """List episodes with wanted (missing) subtitles (READ-ONLY).
 
@@ -62,7 +63,7 @@ async def bazarr_wanted_series(limit: int = 100) -> dict:
     return {"count": len(out), "wanted": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def bazarr_wanted_movies(limit: int = 100) -> dict:
     """List movies with wanted (missing) subtitles (READ-ONLY).
 
@@ -84,7 +85,7 @@ async def bazarr_wanted_movies(limit: int = 100) -> dict:
     return {"count": len(out), "wanted": out}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def bazarr_movie_subtitle_search(radarr_id: int) -> Any:
     """Search providers for available subtitles for a movie (READ-ONLY).
 
@@ -97,7 +98,7 @@ async def bazarr_movie_subtitle_search(radarr_id: int) -> Any:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def bazarr_episode_subtitle_search(sonarr_episode_id: int) -> Any:
     """Search providers for available subtitles for an episode (READ-ONLY).
 
@@ -110,7 +111,7 @@ async def bazarr_episode_subtitle_search(sonarr_episode_id: int) -> Any:
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def bazarr_download_movie_subtitle(
     radarr_id: int,
     language: str,
@@ -150,7 +151,7 @@ async def bazarr_download_movie_subtitle(
     return {"action": "downloaded", "params": form, "result": r}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def bazarr_download_episode_subtitle(
     sonarr_episode_id: int,
     language: str,
@@ -232,7 +233,7 @@ async def _find_subtitle_path(
     return None
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def bazarr_sync_episode_subtitle(
     sonarr_episode_id: int,
     language: str = "en",
@@ -293,7 +294,7 @@ async def bazarr_sync_episode_subtitle(
     return {"action": "synced", "params": form, "result": r}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True))
 async def bazarr_sync_movie_subtitle(
     radarr_id: int,
     language: str = "en",

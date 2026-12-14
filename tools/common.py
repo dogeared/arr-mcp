@@ -11,6 +11,7 @@ from time import monotonic
 
 import httpx
 
+from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
 import config
@@ -136,7 +137,7 @@ async def _probe(client) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def stack_health(detailed: bool = False) -> dict:
     """Check service reachability concurrently, with a five-second deadline per service.
     Use this first to check the stack. Includes the server version in arr_mcp_version.
