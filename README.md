@@ -210,7 +210,7 @@ description, which your MCP client shows to the model.
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `stack_health` | none | read | Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
+| `stack_health` | `detailed`? | read | Set `detailed=True` for latency and failure reasons. Each service has five seconds to respond. Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
 
 #### Sonarr (TV)
 

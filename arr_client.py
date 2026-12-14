@@ -31,7 +31,7 @@ class Arr:
         self.api_prefix = api_prefix.strip("/")
         self.key_header = key_header
         self.name = name
-        # Endpoint used by ping(). The *arrs and Bazarr use system/status;
+        # Endpoint used by stack_health and ping(). The *arrs and Bazarr use system/status;
         # Jellyseerr uses status and Jellyfin uses System/Info.
         self.status_path = status_path
 
