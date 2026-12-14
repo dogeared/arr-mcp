@@ -18,6 +18,7 @@ In Docker:     see Dockerfile / docker-compose.yml
 from __future__ import annotations
 
 import hmac
+from contextlib import AsyncExitStack, asynccontextmanager
 
 import config
 from version import __version__
@@ -32,6 +33,10 @@ import tools.prowlarr  # noqa: F401,E402
 import tools.bazarr  # noqa: F401,E402
 import tools.jellyseerr  # noqa: F401,E402
 import tools.jellyfin  # noqa: F401,E402
+
+
+if config.MCP_DISABLED_TOOLS - mcp.known_tools:
+    raise ValueError("Unknown tool in MCP_DISABLED_TOOLS")
 
 
 # --- ASGI app with bearer auth ----------------------------------------------
@@ -82,8 +87,29 @@ class _BearerAuth:
         await send({"type": "http.response.body", "body": b"Unauthorized"})
 
 
+@asynccontextmanager
+async def _service_clients():
+    async with AsyncExitStack() as stack:
+        for service in config.ALL_SERVICES.values():
+            if service is not None:
+                await stack.enter_async_context(service.lifespan())
+        yield
+
+
+_http = mcp.streamable_http_app()
+
+
+async def _pooled_http(scope, receive, send):
+    # ASGI lifespan spans all MCP sessions, including overlapping connections.
+    if scope["type"] == "lifespan":
+        async with _service_clients():
+            await _http(scope, receive, send)
+    else:
+        await _http(scope, receive, send)
+
+
 app = _BearerAuth(
-    mcp.streamable_http_app(), config.MCP_AUTH_TOKEN, config.MCP_ALLOW_UNAUTHENTICATED
+    _pooled_http, config.MCP_AUTH_TOKEN, config.MCP_ALLOW_UNAUTHENTICATED
 )
 
 
