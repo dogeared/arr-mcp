@@ -14,4 +14,26 @@ def _transport_security() -> TransportSecuritySettings:
     )
 
 
-mcp = FastMCP("arr-mcp", transport_security=_transport_security())
+class RedactedMCP(FastMCP):
+    def add_tool(self, fn, *args, **kwargs):
+        from functools import wraps
+        from inspect import isawaitable
+        from tools.redaction import _clean, _secrets
+
+        @wraps(fn)
+        async def filtered(*args, **kwargs):
+            try:
+                result = fn(*args, **kwargs)
+                if isawaitable(result):
+                    result = await result
+            except Exception as exc:
+                message = _clean(str(exc), _secrets())
+                if message != str(exc):
+                    raise ValueError(message) from None
+                raise
+            return _clean(result, _secrets())
+
+        super().add_tool(filtered, *args, **kwargs)
+
+
+mcp = RedactedMCP("arr-mcp", transport_security=_transport_security())

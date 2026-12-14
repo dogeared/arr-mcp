@@ -342,6 +342,9 @@ Good MCP clients show you the preview and ask before making the second call.
 
 ## Security model
 
+Tool output masking covers common credential fields and configured literal keys. Values shorter than eight characters are masked only on exact matches to avoid corrupting ordinary text. Use long random keys. This is not a guarantee against arbitrary secrets in free text or logs.
+
+
 - **Authentication.** A single bearer token protects the endpoint. Use a long
   random value (48+ bytes) and rotate it if it leaks. There's no per-user auth;
   anyone with the token gets every tool.
