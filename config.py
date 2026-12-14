@@ -90,6 +90,7 @@ ALL_SERVICES = {
 # configured, so MCP_ENABLED_SERVICES and MCP_CONFIGURED_ONLY apply to it too.
 EXTRA_SERVICES = {
     "qbittorrent": bool(os.getenv("QBITTORRENT_URL", "").strip()),
+    "sabnzbd": bool(os.getenv("SABNZBD_URL", "").strip()),
 }
 
 # An explicit service list also limits what stack_health can contact.

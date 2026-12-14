@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **80 tools** covering day-to-day media management: health checks, library
+- **81 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -340,6 +340,9 @@ Set `QBITTORRENT_URL`, `QBITTORRENT_USERNAME` and `QBITTORRENT_PASSWORD` for the
 | Tool | Arguments | Access | Description |
 |---|---|---|---|
 | `qbittorrent_queue` | `state`?, `limit`?, `offset`? | read | Inspect progress, stalled downloads or errors. Match the hash to the manager download ID. |
+#### SABnzbd
+Set `SABNZBD_URL` to the web root and `SABNZBD_API_KEY` to the full API key. The tool only requests queue or history data.
+| `sabnzbd_jobs` | `view`?, `limit`?, `offset`? | read | Inspect the queue or history. Match nzo_id to the manager download ID. |
 
 ### Guarded-write flow
 
