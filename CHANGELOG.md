@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.3.6] - 2026-12-13
+
 ### Changed
 - stack_health checks services in parallel with a five-second deadline each. Set detailed=True for timing and failure reasons.
+
 ## [6.3.5] - 2026-12-13
 
 ### Fixed
@@ -174,7 +177,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.5...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.3.6...HEAD
+[6.3.6]: https://github.com/dogeared/arr-mcp/compare/v6.3.5...v6.3.6
 [6.3.5]: https://github.com/dogeared/arr-mcp/compare/v6.3.4...v6.3.5
 [6.3.4]: https://github.com/dogeared/arr-mcp/compare/v6.3.3...v6.3.4
 [6.3.3]: https://github.com/dogeared/arr-mcp/compare/v6.3.2...v6.3.3
