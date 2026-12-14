@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Set SEERR_URL and SEERR_API_KEY together to use Seerr with existing Jellyseerr tools.
 ## [6.5.1] - 2026-12-14
 
 ### Added

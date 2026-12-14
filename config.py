@@ -41,8 +41,20 @@ def _client(
 SONARR = _client("SONARR_URL", "SONARR_API_KEY", "api/v3", name="Sonarr")
 RADARR = _client("RADARR_URL", "RADARR_API_KEY", "api/v3", name="Radarr")
 PROWLARR = _client("PROWLARR_URL", "PROWLARR_API_KEY", "api/v1", name="Prowlarr")
-JELLYSEERR = _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1", name="Jellyseerr",
-                     status_path="status")
+
+
+def _request_client() -> Optional[Arr]:
+    # Never combine a key from one deployment with the URL of another.
+    if any(os.getenv(key, "").strip() for key in ("SEERR_URL", "SEERR_API_KEY")):
+        client = _client("SEERR_URL", "SEERR_API_KEY", "api/v1", name="Seerr", status_path="status")
+        if client is None:
+            raise ValueError("Set both SEERR_URL and SEERR_API_KEY or leave both blank")
+        return client
+    return _client("JELLYSEERR_URL", "JELLYSEERR_API_KEY", "api/v1",
+                   name="Jellyseerr", status_path="status")
+
+
+JELLYSEERR = _request_client()
 BAZARR = _client("BAZARR_URL", "BAZARR_API_KEY", "api", key_header="X-API-KEY", name="Bazarr")
 # Jellyfin has no /api/vX prefix (endpoints live at the server root) and uses the
 # X-Emby-Token auth header instead of X-Api-Key.

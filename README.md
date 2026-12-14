@@ -124,6 +124,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `PROWLARR_URL` / `PROWLARR_API_KEY` | no | – | Prowlarr base URL and API key. |
 | `BAZARR_URL` / `BAZARR_API_KEY` | no | – | Bazarr base URL and API key. |
 | `JELLYSEERR_URL` / `JELLYSEERR_API_KEY` | no | – | Jellyseerr base URL and API key. |
+| `SEERR_URL` / `SEERR_API_KEY` | no | – | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
 
 A service is enabled only when **both** its URL and key are set. URLs are
@@ -302,6 +303,9 @@ description, which your MCP client shows to the model.
 | `bazarr_sync_movie_subtitle` | `radarr_id`, `language`?, `hi`?, `forced`?, `reference`?, `max_offset_seconds`?, `confirm`? | guarded write | Re-sync an EXISTING movie subtitle to the audio via Bazarr's ffsubsync. |
 
 #### Jellyseerr (requests)
+
+For [Seerr](https://docs.seerr.dev/migration-guide/), set both `SEERR_URL` and `SEERR_API_KEY`. This pair takes precedence over the Jellyseerr variables. Leave both blank to use the existing settings. The `jellyseerr_*` names and health key stay the same.
+
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
