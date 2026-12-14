@@ -11,8 +11,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.8.1] - 2026-12-14
+
 ### Added
 - stack_diagnose_import shows import messages, matching download history and a suggested next check without modifying the queue.
+
 ## [6.8.0] - 2026-12-14
 
 ### Added
@@ -319,7 +322,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.8.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.8.1...HEAD
+[6.8.1]: https://github.com/dogeared/arr-mcp/compare/v6.8.0...v6.8.1
 [6.8.0]: https://github.com/dogeared/arr-mcp/compare/v6.7.3...v6.8.0
 [6.7.3]: https://github.com/dogeared/arr-mcp/compare/v6.7.2...v6.7.3
 [6.7.2]: https://github.com/dogeared/arr-mcp/compare/v6.7.1...v6.7.2
