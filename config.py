@@ -72,3 +72,13 @@ ALL_SERVICES = {
     "bazarr": BAZARR,
     "jellyfin": JELLYFIN,
 }
+
+
+def _read_only() -> bool:
+    raw = os.getenv("MCP_READ_ONLY", "").strip().lower()
+    if raw not in ("", "0", "no", "false", "off", "1", "true", "yes", "on"):
+        raise ValueError("MCP_READ_ONLY must be true or false")
+    return _bool("MCP_READ_ONLY")
+
+
+MCP_READ_ONLY = _read_only()

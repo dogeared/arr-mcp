@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Set MCP_READ_ONLY=true to omit all write-capable tools, including previews, from discovery and execution.
 ## [6.4.2] - 2026-12-14
 
 ### Added
