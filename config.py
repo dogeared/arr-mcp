@@ -141,3 +141,5 @@ def _instances(service: str) -> dict[str, Arr]:
 
 SONARR_INSTANCES = _instances("SONARR")
 RADARR_INSTANCES = _instances("RADARR")
+
+MCP_LOG_CALLS = _bool("MCP_LOG_CALLS")

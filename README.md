@@ -434,6 +434,7 @@ rather than a public issue.
 ## Troubleshooting
 
 Unhandled service HTTP errors use MCP tool errors with JSON fields `category`, `status` and `retryable`. Only transient GET failures are marked retryable. Check state before repeating a write after a timeout. Tools that already return their own error dictionaries keep those responses.
+Set `MCP_LOG_CALLS=true` to log one JSON message per call with its registered tool name, elapsed milliseconds and whether it returned or raised an exception. Returned results can include previews or application errors. These messages omit arguments and results. HTTP access logs are separate.
 
 
 | Symptom | Likely cause |

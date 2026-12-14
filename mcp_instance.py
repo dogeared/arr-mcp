@@ -1,4 +1,7 @@
+import asyncio
 import json
+import logging
+from time import monotonic
 
 import httpx
 from mcp.server.fastmcp.exceptions import ToolError
@@ -16,6 +19,13 @@ def _transport_security() -> TransportSecuritySettings:
         allowed_hosts=loopback + config.MCP_ALLOWED_HOSTS,
         allowed_origins=[f"http://{host}" for host in loopback] + config.MCP_ALLOWED_ORIGINS,
     )
+
+
+_calls = logging.getLogger("arr_mcp.calls")
+if config.MCP_LOG_CALLS:
+    _calls.addHandler(logging.StreamHandler())
+    _calls.propagate = False
+    _calls.setLevel(logging.INFO)
 
 
 def _service_error(exc: httpx.HTTPError) -> dict:
@@ -95,6 +105,24 @@ class ArrMCP(FastMCP):
         super().__init__(*args, **kwargs)
 
     async def call_tool(self, name, arguments):
+        if not config.MCP_LOG_CALLS:
+            return await self._classified_call(name, arguments)
+        start = monotonic()
+        outcome = "exception"
+        try:
+            result = await self._classified_call(name, arguments)
+            outcome = "returned"
+            return result
+        except asyncio.CancelledError:
+            outcome = "cancelled"
+            raise
+        finally:
+            _calls.info(json.dumps({
+                "event": "mcp_call", "tool": name if self._tool_manager.get_tool(name) else "unknown",
+                "outcome": outcome, "elapsed_ms": round((monotonic() - start) * 1000),
+            }))
+
+    async def _classified_call(self, name, arguments):
         # Unhandled HTTP failures become a JSON category/status/retry hint
         # without request URLs. Tools' own error dictionaries are untouched.
         try:
@@ -153,7 +181,7 @@ def _redacted(fn):
     return filtered
 
 
-RedactedMCP = ArrMCP
-SelectedMCP = ArrMCP
+# Earlier names for the same class, kept for imports in tests.
+LoggedMCP = RedactedMCP = SelectedMCP = ArrMCP
 
 mcp = ArrMCP("arr-mcp", transport_security=_transport_security())
