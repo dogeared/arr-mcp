@@ -45,7 +45,7 @@ results.
 
 ## Features
 
-- **87 tools** covering day-to-day media management: health checks, library
+- **88 tools** covering day-to-day media management: health checks, library
   browsing, missing episodes, searches, interactive release picking, queue
   cleanup, adding/editing/removing series and movies, indexer management,
   subtitle search/download/sync, request approval, Jellyfin transcode
@@ -127,6 +127,7 @@ All configuration is through environment variables, normally kept in `.env`
 | `SEERR_URL` / `SEERR_API_KEY` | no | – | Seerr overrides the Jellyseerr pair. Supplying only one stops startup. |
 | `JELLYFIN_URL` / `JELLYFIN_API_KEY` | no | – | Jellyfin base URL and API key. |
 | `PLEX_URL` / `PLEX_TOKEN` | no | – | Plex Media Server root URL and access token |
+| `EMBY_URL` / `EMBY_API_KEY` | no | – | Emby server root and API key |
 
 A service is enabled only when **both** its URL and key are set. URLs are
 whatever the *container* can reach: a LAN IP or hostname, a Docker service name
@@ -366,6 +367,9 @@ Set `CLEANUPARR_URL` and `CLEANUPARR_API_KEY` to enable this read tool.
 #### Plex Media Server
 Set `PLEX_URL` and `PLEX_TOKEN` to enable this read tool.
 | `plex_sessions` | `limit`? | read | Summarize current playback, transcodes and buffering without viewer or network identifiers. |
+#### Emby
+Set `EMBY_URL` and `EMBY_API_KEY` to enable this read tool.
+| `emby_sessions` | `limit`? | read | Summarize active playback and transcoding. Use the server root without the /emby suffix. |
 
 ### Guarded-write flow
 

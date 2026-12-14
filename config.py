@@ -92,6 +92,7 @@ ALL_SERVICES = {
 # configured, so MCP_ENABLED_SERVICES and MCP_CONFIGURED_ONLY apply to it too.
 EXTRA_SERVICES = {
     "cleanuparr": bool(os.getenv("CLEANUPARR_URL", "").strip()),
+    "emby": bool(os.getenv("EMBY_URL", "").strip()),
     "nzbget": bool(os.getenv("NZBGET_URL", "").strip()),
     "plex": bool(os.getenv("PLEX_URL", "").strip()),
     "qbittorrent": bool(os.getenv("QBITTORRENT_URL", "").strip()),

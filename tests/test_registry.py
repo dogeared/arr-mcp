@@ -14,7 +14,7 @@ async def tools():
 
 
 async def test_expected_tool_families_registered(tools):
-    prefixes = {"stack", "sonarr", "radarr", "prowlarr", "bazarr", "jellyseerr", "jellyfin", "qbittorrent", "sabnzbd", "lidarr", "tautulli", "nzbget", "cleanuparr", "plex"}
+    prefixes = {"stack", "sonarr", "radarr", "prowlarr", "bazarr", "jellyseerr", "jellyfin", "qbittorrent", "sabnzbd", "lidarr", "tautulli", "nzbget", "cleanuparr", "plex", "emby"}
     assert {name.split("_")[0] for name in tools} == prefixes
     assert len(tools) >= 70
 
