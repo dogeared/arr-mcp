@@ -35,7 +35,7 @@ async def test_add_tag_and_search_season(mock_http):
 
 
 async def test_blocklist_clear_deletes_series_entries(mock_http):
-    get = mock_http.get(f"{BASE}/blocklist").respond(json={"records": [{"id": 1}, {"id": 2}]})
+    get = mock_http.get(f"{BASE}/blocklist").respond(json={"records": [{"id": 1, "seriesId": 7}, {"id": 2, "seriesId": 7}]})
     delete = mock_http.delete(f"{BASE}/blocklist/bulk").respond(status_code=200)
     assert await sonarr.sonarr_blocklist_clear(7) == {"cleared": 2}
     assert get.calls.last.request.url.params["seriesIds"] == "7"
@@ -74,14 +74,32 @@ async def test_episode_files_inventory(mock_http):
     assert (await sonarr.sonarr_episode_files(3, season=2))["count"] == 1
 
 
-async def test_delete_episode_files_confirm_and_lookup_error(mock_http):
-    mock_http.get(f"{BASE}/episodefile/1").respond(json={"path": "/tv/a.mkv"})
-    mock_http.get(f"{BASE}/episodefile/2").respond(status_code=404)
+@pytest.mark.parametrize("confirm", [False, True])
+@pytest.mark.parametrize("status, payload", [(404, {}), (200, []), (200, {"id": 2}), (200, {"id": 3, "path": "b"})])
+async def test_unverified_file_stops_entire_batch(mock_http, confirm, status, payload):
+    mock_http.get(f"{BASE}/episodefile/1").respond(json={"id": 1, "path": "/tv/a.mkv"})
+    mock_http.get(f"{BASE}/episodefile/2").respond(status_code=status, json=payload)
+    out = await sonarr.sonarr_delete_episode_files([1, 2], confirm=confirm)
+    assert out["action"] == ("error" if confirm else "preview")
+    assert out["unverifiedIds"] == [2] and out["count"] == 0
+    assert [c.request.method for c in mock_http.calls] == ["GET", "GET"]
+
+
+async def test_delete_verified_file_once(mock_http):
+    mock_http.get(f"{BASE}/episodefile/1").respond(json={"id": 1, "path": "/tv/a.mkv"})
     route = mock_http.delete(f"{BASE}/episodefile/bulk").respond(status_code=200)
-    out = await sonarr.sonarr_delete_episode_files([1, 2], confirm=True)
-    assert out["action"] == "deleted" and out["count"] == 2
-    assert out["files"][0]["path"] == "/tv/a.mkv" and "error" in out["files"][1]
-    assert json.loads(route.calls.last.request.content) == {"episodeFileIds": [1, 2]}
+    preview = await sonarr.sonarr_delete_episode_files([1, 1])
+    assert preview["count"] == 1 and not route.called
+    out = await sonarr.sonarr_delete_episode_files([1, 1], confirm=True)
+    assert out["action"] == "deleted" and out["count"] == 1
+    assert body(route) == {"episodeFileIds": [1]}
+
+
+@pytest.mark.parametrize("ids", [[], [0], [1, -1]])
+async def test_invalid_file_ids(mock_http, ids):
+    with pytest.raises(ValueError):
+        await sonarr.sonarr_delete_episode_files(ids, confirm=True)
+    assert not mock_http.calls
 
 
 async def test_monitor_episodes(mock_http):
@@ -181,3 +199,32 @@ async def test_add_release_profile_preview_then_confirm(mock_http):
     assert out == {"action": "created", "id": 8, "profile": {"id": 8}}
     sent = body(route)
     assert sent["ignored"] == ["BADGRP"] and sent["tags"] == [2] and sent["enabled"] is True
+
+
+@pytest.mark.parametrize("second", [[], [{"id": 1, "seriesId": 7}], [{"id": 2, "seriesId": 8}],
+                                    [{"id": 2, "seriesId": 7}]])
+async def test_clear_blocklist_verifies_every_page(mock_http, second):
+    import httpx
+    route = mock_http.get(f"{BASE}/blocklist").mock(side_effect=[
+        httpx.Response(200, json={"records": rows, "totalRecords": 2, "pageSize": 1})
+        for rows in ([{"id": 1, "seriesId": 7}], second)
+    ])
+    delete = mock_http.delete(f"{BASE}/blocklist/bulk").respond(status_code=200)
+    if second == [{"id": 2, "seriesId": 7}]:
+        assert await sonarr.sonarr_blocklist_clear(7) == {"cleared": 2}
+        assert body(delete) == {"ids": [1, 2]}
+    else:
+        with pytest.raises(ValueError):
+            await sonarr.sonarr_blocklist_clear(7)
+        assert not delete.called
+    assert [c.request.url.params["page"] for c in route.calls] == ["1", "2"]
+    assert all(c.request.url.params["seriesIds"] == "7" for c in route.calls)
+
+
+@pytest.mark.parametrize("data", [{}, {"records": [{"id": 1}]},
+                                  {"records": [{"id": 1, "seriesId": 7}], "pageSize": 1}])
+async def test_incomplete_blocklist_page(mock_http, data):
+    mock_http.get(f"{BASE}/blocklist").respond(json=data)
+    with pytest.raises(ValueError, match="Nothing cleared"):
+        await sonarr.sonarr_blocklist_clear(7)
+    assert len(mock_http.calls) == 1

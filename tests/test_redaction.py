@@ -47,3 +47,11 @@ async def test_sync_tool():
         return {"Token": "private"}
 
     assert "private" not in str(await app.call_tool("sync", {}))
+
+
+def test_environment_credentials_are_masked(monkeypatch):
+    from tools.redaction import _clean, _secrets
+    monkeypatch.setenv("RADARR_4K_API_KEY", "named-instance-key-123")
+    monkeypatch.setenv("QBITTORRENT_PASSWORD", "torrent-password-456")
+    text = "key=named-instance-key-123 pw=torrent-password-456"
+    assert _clean(text, _secrets()) == "key=<redacted> pw=<redacted>"
