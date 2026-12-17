@@ -44,6 +44,7 @@ import tools.prowlarr  # noqa: F401,E402
 import tools.bazarr  # noqa: F401,E402
 import tools.jellyseerr  # noqa: F401,E402
 import tools.jellyfin  # noqa: F401,E402
+import tools.library_audit  # noqa: F401,E402
 
 
 if config.MCP_DISABLED_TOOLS - mcp.known_tools:
