@@ -40,6 +40,7 @@ import tools.emby  # noqa: F401,E402
 import tools.recyclarr  # noqa: F401,E402
 import tools.sonarr  # noqa: F401,E402
 import tools.radarr  # noqa: F401,E402
+import tools.upgrade_candidates  # noqa: F401,E402
 import tools.prowlarr  # noqa: F401,E402
 import tools.bazarr  # noqa: F401,E402
 import tools.jellyseerr  # noqa: F401,E402

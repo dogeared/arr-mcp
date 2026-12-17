@@ -28,6 +28,7 @@ _READ_TOOLS = {
     "radarr_queue",
     "radarr_root_folders",
     "radarr_tags",
+    "stack_upgrade_candidates",
     "recyclarr_config",
     "sabnzbd_jobs",
     "sonarr_episode_files",
