@@ -29,6 +29,9 @@ async def test_destructive_tools_default_to_preview(tools):
     for name, t in tools.items():
         if not any(k in name for k in GUARDED_KEYWORDS):
             continue
+        if name == "stack_diagnose_download":  # Inspects an existing job.
+            assert t.annotations.readOnlyHint and not t.annotations.destructiveHint
+            continue
         if name.endswith("_profiles"):  # e.g. sonarr_release_profiles is a read-only list
             continue
         props = t.inputSchema.get("properties", {})
