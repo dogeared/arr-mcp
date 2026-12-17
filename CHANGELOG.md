@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Queue reads and removals stop when pages are missing, repeated or inconsistent.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed

@@ -86,18 +86,32 @@ async def _queue_records(client, include: str) -> list[dict]:
     """Read the whole queue, including servers that cap the requested page size."""
     params = {"pageSize": 250, include: "true"}
     data = await client.get("queue", params=params)
-    records = _records(data)
-    if not records or not isinstance(data, dict):
-        return records
-
-    total = data.get("totalRecords") or len(records)
-    page_size = data.get("pageSize") or len(records)
+    if isinstance(data, list):
+        return data
+    error = "Incomplete or changing queue. Retry before drawing conclusions or removing items."
+    if not isinstance(data, dict) or not isinstance(data.get("records"), list):
+        raise ValueError(error)
+    records = list(data["records"])
+    total = data.get("totalRecords", len(records))
+    page_size = data.get("pageSize", len(records))
+    if type(total) is not int or type(page_size) is not int or total < 0:
+        raise ValueError(error)
+    if not records and total == 0:
+        return []
+    if not records or page_size <= 0 or data.get("page", 1) != 1:
+        raise ValueError(error)
     for page in range(2, ceil(total / page_size) + 1):
         data = await client.get("queue", params={**params, "page": page})
-        batch = _records(data)
-        if not batch:
-            break
-        records.extend(batch)
+        if (not isinstance(data, dict) or data.get("page", page) != page
+                or data.get("totalRecords", total) != total
+                or not isinstance(data.get("records"), list) or not data["records"]):
+            raise ValueError(error)
+        records.extend(data["records"])
+    if any(not isinstance(row, dict) for row in records):
+        raise ValueError(error)
+    ids = [row["id"] for row in records if row.get("id") is not None]
+    if len(records) != total or len(ids) != len(set(ids)):
+        raise ValueError(error)
     return records
 
 
