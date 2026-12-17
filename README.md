@@ -284,6 +284,7 @@ description, which your MCP client shows to the model.
 | `radarr_analyze_quality_profile` | `profile_id` | read | Explain allowed qualities, upgrade settings, nonzero scores and unreachable minimums. |
 | `radarr_root_folders` | none | read | List Radarr root folders  as [{id, path, freeSpace}]. |
 | `radarr_tags` | none | read | List Radarr tags  as [{id, label}]. |
+| `stack_upgrade_candidates` | `limit`?, `offset`?, `instance`? | read | Check a page of Radarr movies with files. Follow nextOffset even on an empty result. Flags unmonitored movies and disabled upgrades. |
 | `radarr_add_tag` | `label` | write | Create a new Radarr tag.  Returns the created {id, label}. |
 | `radarr_movie_detail` | `movie_id` | read | Full detail for one movie : title, year, monitored, hasFile, path, current quality and on-disk size. |
 | `radarr_edit_movie` | `movie_id`, `monitored`?, `quality_profile_id`?, `confirm`? | guarded write | Edit movie-level settings (monitored on/off, quality profile). |

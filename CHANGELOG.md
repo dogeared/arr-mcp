@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_upgrade_candidates lists movies below Radarr quality or custom format targets and flags disabled upgrades and monitoring.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed
