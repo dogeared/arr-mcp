@@ -5,6 +5,7 @@ _READ_TOOLS = {
     "bazarr_wanted_movies",
     "bazarr_wanted_series",
     "cleanuparr_events",
+    "stack_recent_activity",
     "jellyfin_encoding_config",
     "jellyfin_missing_images",
     "jellyfin_pgs_scan",
