@@ -105,6 +105,7 @@ _READ_TOOLS = {
     "sonarr_tags",
     "stack_diagnose_import",
     "stack_diagnose_missing",
+    "stack_diagnose_download",
     "stack_health",
     "stack_trace_request",
     "tautulli_activity",

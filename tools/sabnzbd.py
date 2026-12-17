@@ -14,6 +14,10 @@ async def sabnzbd_jobs(
 ) -> dict:
     """Inspect SABnzbd progress or recent job outcomes. Match nzo_id to the
     manager download ID. Omits paths, URLs and detailed logs."""
+    return await _jobs(view, limit, offset)
+
+
+async def _jobs(view, limit, offset, *, job_id=None):
     url = os.getenv("SABNZBD_URL", "").strip().rstrip("/")
     key = os.getenv("SABNZBD_API_KEY", "").strip()
     if not url or not key:
@@ -23,6 +27,7 @@ async def sabnzbd_jobs(
     # SAB accepts form parameters. Keep the key out of request URLs and logs.
     async with httpx.AsyncClient(timeout=15) as client:
         response = await client.post(url + "/api", data={
+            **({"nzo_ids": job_id} if job_id else {}),
             "mode": view, "apikey": key, "output": "json", "start": offset, "limit": limit,
         })
         response.raise_for_status()

@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_diagnose_download checks qBittorrent, SABnzbd or NZBGet for a matching job and suggests a next check without changing downloads.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed

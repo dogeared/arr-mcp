@@ -15,6 +15,10 @@ async def qbittorrent_queue(
 ) -> dict:
     """List torrents by state without tracker URLs, paths or magnet links.
     Match hash to Sonarr or Radarr downloadId. Speeds are bytes per second."""
+    return await _torrents(state, limit, offset)
+
+
+async def _torrents(state, limit, offset, *, torrent_hash=None):
     base = os.getenv("QBITTORRENT_URL", "").strip().rstrip("/")
     user = os.getenv("QBITTORRENT_USERNAME", "")
     password = os.getenv("QBITTORRENT_PASSWORD", "")
@@ -28,7 +32,10 @@ async def qbittorrent_queue(
         if login.status_code != 204 and login.text.strip() != "Ok.":
             raise ValueError("qBittorrent login failed. Check Web UI credentials.")
         try:
-            result = await c.get("torrents/info", params={"filter": state, "limit": limit + 1, "offset": offset})
+            params = {"filter": state, "limit": limit + 1, "offset": offset}
+            if torrent_hash:
+                params["hashes"] = torrent_hash.lower()
+            result = await c.get("torrents/info", params=params)
             result.raise_for_status()
             rows = result.json()
         finally:
