@@ -45,6 +45,7 @@ _READ_TOOLS = {
     "stack_diagnose_import",
     "stack_diagnose_missing",
     "stack_health",
+    "stack_config_check",
     "stack_trace_request",
     "tautulli_activity",
 }

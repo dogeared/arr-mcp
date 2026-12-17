@@ -29,6 +29,7 @@ from mcp_instance import mcp, _transport_security
 
 # Importing these modules registers all tools on `mcp` as a side effect.
 import tools.common  # noqa: F401,E402
+import tools.config_check  # noqa: F401,E402
 import tools.qbittorrent  # noqa: F401,E402
 import tools.sabnzbd  # noqa: F401,E402
 import tools.lidarr  # noqa: F401,E402
