@@ -1,8 +1,9 @@
 """Jellyseerr (Requests) tools."""
 from __future__ import annotations
 
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
+from pydantic import Field
 from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
@@ -14,9 +15,11 @@ from tools.common import _records, _require
 # JELLYSEERR (Requests) — existing tools
 # ============================================================================
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def jellyseerr_requests(filter: str = "all", take: int = 30, requested_by: Optional[int] = None) -> Any:
+async def jellyseerr_requests(filter: str = "all", take: Annotated[int, Field(ge=1, le=1000)] = 30, requested_by: Optional[int] = None) -> Any:
     """Recent media requests. requested_by filters by Seerr user ID. `filter` is one of Jellyseerr's filters
     (all, pending, approved, available, processing, unavailable, failed)."""
+    if not 1 <= take <= 1000:
+        raise ValueError("Use take from 1 to 1000")
     params = {"take": take, "filter": filter, "sort": "added"}
     if requested_by is not None:
         if requested_by <= 0:
@@ -61,11 +64,13 @@ async def jellyseerr_update_request(
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def jellyseerr_media_search(query: str, limit: int = 20) -> dict:
+async def jellyseerr_media_search(query: str, limit: Annotated[int, Field(ge=1, le=1000)] = 20) -> dict:
     """Search Jellyseerr for media (READ-ONLY).
 
     Returns brief rows: title, mediaType, tmdbId, year, status.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _require(config.JELLYSEERR, "Jellyseerr")
     data = await client.get("search", params={"query": query})
     results = _records(data, "results")
@@ -85,8 +90,10 @@ async def jellyseerr_media_search(query: str, limit: int = 20) -> dict:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def jellyseerr_issues(limit: int = 20) -> Any:
+async def jellyseerr_issues(limit: Annotated[int, Field(ge=1, le=1000)] = 20) -> Any:
     """List reported issues in Jellyseerr (READ-ONLY)."""
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     return await _require(config.JELLYSEERR, "Jellyseerr").get(
         "issue", params={"take": limit, "sort": "added"}
     )

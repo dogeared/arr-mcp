@@ -173,7 +173,7 @@ async def radarr_delete_moviefile(
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
 async def radarr_interactive_search(
-    movie_id: int, quality: Optional[str] = None, limit: int = 30,
+    movie_id: int, quality: Optional[str] = None, limit: Annotated[int, Field(ge=1, le=1000)] = 30,
     instance: Optional[str] = None,
 ) -> dict:
     """Interactive/manual release search for a movie (READ-ONLY).
@@ -185,6 +185,8 @@ async def radarr_interactive_search(
     "Bluray"). Use this to pick a SPECIFIC release instead of letting the profile
     auto-grab — e.g. choosing a 1080p SDR over a Dolby-Vision WEB-DL.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _client(instance)
     data = await client.get("release", params={"movieId": movie_id})
     rels = [_brief_release(r) for r in data]
@@ -456,12 +458,14 @@ async def radarr_queue_remove(
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def radarr_history(movie_id: Optional[int] = None, limit: int = 30, instance: Optional[str] = None) -> dict:
+async def radarr_history(movie_id: Optional[int] = None, limit: Annotated[int, Field(ge=1, le=1000)] = 30, instance: Optional[str] = None) -> dict:
     """Recent Radarr history (grabs, imports, deletions). READ-ONLY.
 
     Without `movie_id` returns global recent history; with it, history scoped to
     that movie. Returns brief rows: date, eventType, sourceTitle, quality, movieId.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _client(instance)
     if movie_id is not None:
         data = await client.get("history/movie", params={"movieId": movie_id})

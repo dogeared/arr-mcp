@@ -528,13 +528,15 @@ async def sonarr_monitor_season(
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def sonarr_interactive_search(episode_id: int, limit: int = 30, instance: Optional[str] = None) -> dict:
+async def sonarr_interactive_search(episode_id: int, limit: Annotated[int, Field(ge=1, le=1000)] = 30, instance: Optional[str] = None) -> dict:
     """Interactive/manual release search for one episode (READ-ONLY).
 
     Returns candidate releases in Sonarr's ranked order (best first) with quality,
     size, protocol, seeders, indexer, custom-format score, and any rejection reasons
     — plus each release's `guid` and `indexerId` to hand to `sonarr_grab_release`.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _client(instance)
     data = await client.get("release", params={"episodeId": episode_id})
     rels = [_brief_release(r) for r in data]
@@ -629,12 +631,14 @@ async def sonarr_queue_remove(
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def sonarr_history(series_id: Optional[int] = None, limit: int = 30, instance: Optional[str] = None) -> dict:
+async def sonarr_history(series_id: Optional[int] = None, limit: Annotated[int, Field(ge=1, le=1000)] = 30, instance: Optional[str] = None) -> dict:
     """Recent Sonarr history (grabs, imports, deletions). READ-ONLY.
 
     Without `series_id` returns global recent history; with it, history scoped to
     that series. Returns brief rows: date, eventType, sourceTitle, quality, episode.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _client(instance)
     if series_id is not None:
         data = await client.get("history/series", params={"seriesId": series_id})

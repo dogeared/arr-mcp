@@ -260,11 +260,11 @@ description, which your MCP client shows to the model.
 | `sonarr_add_series` | `tvdb_id`, `quality_profile_id`, `root_folder_path`, `monitored`?, `season_folder`?, `search_for_missing`?, `confirm`? | guarded write | Add a new series to Sonarr by TVDB id. |
 | `sonarr_delete_series` | `series_id`, `delete_files`?, `confirm`? | guarded write | Remove a series from Sonarr, optionally deleting its files. |
 | `sonarr_monitor_season` | `series_id`, `season_number`, `monitored` | write | (Un)monitor a whole SEASON of a series. |
-| `sonarr_interactive_search` | `episode_id`, `limit`? | read | Interactive/manual release search for one episode . |
+| `sonarr_interactive_search` | `episode_id`, `limit`? (1–1000) | read | Interactive/manual release search for one episode . |
 | `sonarr_explain_rejections` | `episode_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `sonarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from sonarr_interactive_search. |
 | `sonarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Sonarr download queue by queue id. |
-| `sonarr_history` | `series_id`?, `limit`? | read | Recent Sonarr history (grabs, imports, deletions). |
+| `sonarr_history` | `series_id`?, `limit`? (1–1000) | read | Recent Sonarr history (grabs, imports, deletions). |
 | `sonarr_release_profiles` | none | read | List Sonarr release profiles . Release profiles hold must-contain (`required`) and must-not-contain (`ignored`) term lists. |
 | `sonarr_add_release_profile` | `must_not_contain`?, `must_contain`?, `name`?, `tag_ids`?, `confirm`? | guarded write | Create a Sonarr release profile (must-contain / must-not-contain terms). |
 
@@ -277,7 +277,7 @@ description, which your MCP client shows to the model.
 | `radarr_search_movies` | `movie_ids` | write | Trigger an indexer search for specific movies by id. |
 | `radarr_queue` | `only_stuck`?, `detailed`? | read | Show the current queue. Use `only_stuck` for warnings, failures, blocked imports and unavailable clients. Set `detailed=True` for media IDs and import messages, which can include local paths. |
 | `radarr_delete_moviefile` | `movie_id`, `confirm`?, `trigger_import`?, `expected_file_id`? | guarded write | Delete a movie's current file so a blocked/pending replacement can import. Pass the preview’s `fileId` as `expected_file_id` to prevent deleting a replacement. |
-| `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? | read | Interactive/manual release search for a movie . |
+| `radarr_interactive_search` | `movie_id`, `quality`?, `limit`? (1–1000) | read | Interactive/manual release search for a movie . |
 | `radarr_explain_rejections` | `movie_id` | read | Run a live search and count the top 20 rejection reasons across all releases. Includes total releases, temporary rejections and omitted reason count. No grab. |
 | `radarr_grab_release` | `guid`, `indexer_id`, `confirm`?, `title`? | guarded write | Grab (send to the download client) a SPECIFIC release from radarr_interactive_search. |
 | `radarr_quality_profiles` | none | read | List Radarr quality profiles  as [{id, name}]. |
@@ -290,7 +290,7 @@ description, which your MCP client shows to the model.
 | `radarr_add_movie` | `tmdb_id`, `quality_profile_id`, `root_folder_path`, `monitored`?, `search_for_movie`?, `confirm`? | guarded write | Add a new movie to Radarr by TMDB id. |
 | `radarr_delete_movie` | `movie_id`, `delete_files`?, `confirm`? | guarded write | Remove a movie from Radarr, optionally deleting its file. |
 | `radarr_queue_remove` | `queue_ids`, `remove_from_client`?, `blocklist`?, `confirm`? | guarded write | Remove items from the Radarr download queue by queue id. |
-| `radarr_history` | `movie_id`?, `limit`? | read | Recent Radarr history (grabs, imports, deletions). |
+| `radarr_history` | `movie_id`?, `limit`? (1–1000) | read | Recent Radarr history (grabs, imports, deletions). |
 | `radarr_custom_formats` | `apply_dv_avoidance`?, `dv_score`?, `confirm`? | guarded write | List Radarr custom formats, or set up Dolby Vision avoidance. |
 
 #### Prowlarr (indexers)
@@ -302,7 +302,7 @@ description, which your MCP client shows to the model.
 | `prowlarr_test_indexers` | none | write | Test every configured indexer and report which pass vs fail. |
 | `prowlarr_set_indexer` | `indexer_id`, `enable` | write | Enable or disable ONE indexer by id (ids from prowlarr_indexers). |
 | `prowlarr_indexer_detail` | `indexer_id` | read | Full detail for one indexer : id, name, enable, protocol, priority, and a brief view of its configured fields (name -> value). |
-| `prowlarr_search` | `query`, `limit`? | read | Search across all enabled indexers via Prowlarr . |
+| `prowlarr_search` | `query`, `limit`? (1–1000) | read | Search across all enabled indexers via Prowlarr . |
 | `prowlarr_delete_indexer` | `indexer_id`, `confirm`? | guarded write | Delete an indexer from Prowlarr by id. |
 
 #### Bazarr (subtitles)
@@ -326,13 +326,13 @@ For [Seerr](https://docs.seerr.dev/migration-guide/), set both `SEERR_URL` and `
 
 | Tool | Parameters | Kind | What it does |
 |---|---|---|---|
-| `jellyseerr_requests` | `filter`?, `take`?, `requested_by`? | read | Recent media requests. Use `requested_by` for a Seerr user ID. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
+| `jellyseerr_requests` | `filter`?, `take`? (1–1000), `requested_by`? | read | Recent media requests. Use `requested_by` for a Seerr user ID. `filter` is one of Jellyseerr's filters (all, pending, approved, available, processing, unavailable, failed). |
 | `jellyseerr_create_request` | `media_type`, `tmdb_id`, `seasons`?, `is_4k`?, `confirm`? | guarded write | Request a movie or explicit TV seasons as the API user. May start downloads. |
 | `jellyseerr_retry_request` | `request_id`, `confirm`? | guarded write | Retry a failed request on Seerr. Other states return HTTP 409. |
 | `jellyseerr_request_detail` | `request_id` | read | Full detail for one media request . |
 | `jellyseerr_update_request` | `request_id`, `action`, `confirm`? | guarded write | Approve or decline a media request. |
-| `jellyseerr_media_search` | `query`, `limit`? | read | Search Jellyseerr for media . |
-| `jellyseerr_issues` | `limit`? | read | List reported issues in Jellyseerr . |
+| `jellyseerr_media_search` | `query`, `limit`? (1–1000) | read | Search Jellyseerr for media . |
+| `jellyseerr_issues` | `limit`? (1–1000) | read | List reported issues in Jellyseerr . |
 | `jellyseerr_delete_request` | `request_id`, `confirm`? | guarded write | Delete a media request from Jellyseerr. |
 
 #### Jellyfin (media server)
