@@ -43,6 +43,7 @@ _READ_TOOLS = {
     "sonarr_series_detail",
     "sonarr_tags",
     "stack_diagnose_import",
+    "stack_library_audit",
     "stack_diagnose_missing",
     "stack_health",
     "stack_trace_request",

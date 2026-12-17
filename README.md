@@ -234,6 +234,7 @@ description, which your MCP client shows to the model.
 | `stack_health` | `detailed`? | read | Set `detailed=True` for latency and failure reasons. Each service has five seconds to respond. Ping every configured service and report which are up. Cheap and safe; use this first to confirm the stack is reachable before other calls. Also reports this server's own version under `arr_mcp_version`. |
 | `stack_trace_request` | `request_id` | read | Match a Seerr request to the configured library, up to 20 queue rows and Jellyfin by TMDB or TVDB ID. A TV match is series-wide. Jellyfin stops at the first match or reports an incomplete scan after 40 pages. Check instance and edition separately. |
 | `stack_diagnose_import` | `service`, `queue_id` | read | Explain a queue entry using manager state, messages and recent history for that download. Messages can include paths. |
+| `stack_library_audit` | `server`, `limit`?, `offset`?, `instance`? | read | Compare Radarr movies with files against visible Plex or Jellyfin movies by TMDB ID. Unmatched titles need verification. |
 | `stack_diagnose_missing` | `media_type`, `media_id` | read | Check an episode or movie by local ID, including monitoring, file presence, queue and health warnings. |
 
 #### Sonarr (TV)

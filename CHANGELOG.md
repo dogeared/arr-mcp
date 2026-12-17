@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_library_audit lists movies with files but no matching TMDB ID on a selected Plex or Jellyfin server and counts missing metadata separately.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed
