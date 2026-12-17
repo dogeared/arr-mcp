@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- stack_storage shows known TV and movie library sizes and free bytes for each root folder.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed
