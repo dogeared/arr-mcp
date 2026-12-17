@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Search, history and Seerr list tools accept `limit` or `take` values from 1 to 1000.
+
 ## [6.10.0] - 2026-12-14
 
 ### Fixed
