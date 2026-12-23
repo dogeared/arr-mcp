@@ -435,6 +435,11 @@ async def stack_diagnose_missing(media_type: Literal["episode", "movie"], media_
         result["next"] = "The episode has not aired yet according to Sonarr."
     elif movie and result.get("isAvailable") is False:
         result["next"] = "Radarr reports this movie is not yet available. Check minimum availability."
+    elif result.get("seasonMonitored") is False and result["monitored"] is True and result.get("seriesMonitored") is True:
+        result["next"] = (
+            "Episode and series are monitored despite season monitoring being off. "
+            "Check timing, health and release rejections before changing the whole season."
+        )
     elif any(result.get(k) is False for k in ("monitored", "seriesMonitored")):
         result["next"] = "Check monitoring settings before expecting an automatic grab."
     else:

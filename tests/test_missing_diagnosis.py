@@ -18,10 +18,11 @@ async def test_missing_media_evidence(mock_http, kind, app):
     out = await stack_diagnose_missing(kind, 1)
     assert not out["queueIds"] and "private" not in str(out)
     assert out["prowlarrHealth"] == "unavailable"
-    assert "monitoring" not in out["next"]
+    assert ("season monitoring" in out["next"]) == (kind == "episode")
     assert queue.calls.last.request.url.params["include" + kind.title()] == "true"
     queue.respond(json=[{kind + "Id": 1, "id": 4}])
-    assert (await stack_diagnose_missing(kind, 1))["queueIds"] == [4]
+    queued = await stack_diagnose_missing(kind, 1)
+    assert queued["queueIds"] == [4] and "queue" in queued["next"]
     assert all(call.request.method == "GET" for call in mock_http.calls)
 
 
@@ -42,3 +43,16 @@ async def test_availability(mock_http, monkeypatch, kind, app, fields, expected)
     assert expected in result["next"] and result["prowlarrHealth"] == "not_configured"
     record.respond(status_code=404)
     assert (await stack_diagnose_missing(kind, 1))["status"] == "not_found"
+
+
+async def test_unmonitored_series_takes_priority(mock_http, monkeypatch):
+    import config
+    monkeypatch.setattr(config, "PROWLARR", None)
+    base = "http://sonarr.test/api/v3/"
+    mock_http.get(base + "episode/1").respond(json={"id": 1, "seriesId": 2, "monitored": True, "seasonNumber": 3})
+    mock_http.get(base + "series/2").respond(json={
+        "monitored": False, "seasons": [{"seasonNumber": 3, "monitored": False}],
+    })
+    mock_http.get(base + "queue").respond(json=[])
+    mock_http.get(base + "health").respond(json=[])
+    assert "Check monitoring settings" in (await stack_diagnose_missing("episode", 1))["next"]
