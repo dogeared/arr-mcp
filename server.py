@@ -39,6 +39,7 @@ import tools.plex  # noqa: F401,E402
 import tools.emby  # noqa: F401,E402
 import tools.recyclarr  # noqa: F401,E402
 import tools.sonarr  # noqa: F401,E402
+import tools.storage  # noqa: F401,E402
 import tools.radarr  # noqa: F401,E402
 import tools.prowlarr  # noqa: F401,E402
 import tools.bazarr  # noqa: F401,E402

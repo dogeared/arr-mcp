@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - Use instance on stack_diagnose_missing and stack_diagnose_import to look up IDs on a named Sonarr or Radarr server.
+- stack_storage shows known TV and movie library sizes and free bytes for each root folder.
 
 ### Fixed
 - Queue reads and removals stop when pages are missing, repeated or inconsistent.
