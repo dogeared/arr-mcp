@@ -36,6 +36,7 @@ import tools.lidarr  # noqa: F401,E402
 import tools.tautulli  # noqa: F401,E402
 import tools.nzbget  # noqa: F401,E402
 import tools.cleanuparr  # noqa: F401,E402
+import tools.recent_activity  # noqa: F401,E402
 import tools.plex  # noqa: F401,E402
 import tools.emby  # noqa: F401,E402
 import tools.recyclarr  # noqa: F401,E402
