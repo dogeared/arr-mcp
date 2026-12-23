@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 - stack_upgrade_candidates lists movies below Radarr quality or custom format targets and flags disabled upgrades and monitoring.
 - stack_config_check reports incomplete core service settings, reachability and potential default manager root mismatches without exposing paths.
 - stack_recent_activity combines recent Sonarr, Radarr and Cleanuparr events and marks unavailable sources and dry runs.
+- stack_library_audit lists movies with files but no matching TMDB ID on a selected Plex or Jellyfin server and counts missing metadata separately.
 
 ### Fixed
 - Queue reads and removals stop when pages are missing, repeated or inconsistent.

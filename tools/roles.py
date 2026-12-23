@@ -46,6 +46,7 @@ _READ_TOOLS = {
     "sonarr_tags",
     "stack_storage",
     "stack_diagnose_import",
+    "stack_library_audit",
     "stack_diagnose_missing",
     "stack_health",
     "stack_config_check",
