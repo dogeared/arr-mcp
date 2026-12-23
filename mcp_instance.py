@@ -87,6 +87,7 @@ _READ_TOOLS = {
     "radarr_queue",
     "radarr_root_folders",
     "radarr_tags",
+    "stack_upgrade_candidates",
     "recyclarr_config",
     "sabnzbd_jobs",
     "sonarr_episode_files",
@@ -157,6 +158,8 @@ class ArrMCP(FastMCP):
         if name in config.MCP_DISABLED_TOOLS:
             return
         service = name.partition("_")[0]
+        if name == "stack_upgrade_candidates":
+            service = "radarr"
         enabled = config.MCP_ENABLED_SERVICES
         if service in config.ALL_SERVICES:
             if enabled and service not in enabled:
