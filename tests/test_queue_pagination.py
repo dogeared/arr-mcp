@@ -78,3 +78,37 @@ async def test_queue_limits_diagnostics(mock_http, state):
     item = (await radarr.radarr_queue(True, True))["items"][0]
     assert item["movieId"] == 8 and len(item["statusMessages"]) == 10
     assert all(len(group["messages"]) == 10 for group in item["statusMessages"])
+
+
+@pytest.mark.parametrize("last", [
+    {"records": []}, {"records": [{"id": 1}]},
+    {"records": [{"id": 2}], "totalRecords": 3},
+    {"records": [{"id": 2}], "page": 1},
+])
+async def test_partial_queue_blocks_removal(mock_http, queue, last):
+    url, _, remove = queue
+    mock_http.get(url).mock(side_effect=[
+        httpx.Response(200, json={"records": [{"id": 1}], "totalRecords": 2, "pageSize": 1}),
+        httpx.Response(200, json=last),
+    ])
+    with pytest.raises(ValueError, match="Incomplete"):
+        await remove([1], confirm=True)
+    assert all(call.request.method == "GET" for call in mock_http.calls)
+
+
+async def test_missing_first_page(mock_http, queue):
+    url, read, _ = queue
+    mock_http.get(url).respond(json={"totalRecords": 1, "records": []})
+    with pytest.raises(ValueError, match="Incomplete"):
+        await read()
+
+
+@pytest.mark.parametrize("payload", [
+    None, {"records": ["x"]}, {"records": [{}], "totalRecords": None},
+    {"records": [{}], "pageSize": "1"},
+])
+async def test_malformed_page(mock_http, queue, payload):
+    url, read, _ = queue
+    mock_http.get(url).respond(content=json.dumps(payload))
+    with pytest.raises(ValueError, match="Incomplete"):
+        await read()
