@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - stack_config_check reports incomplete core service settings, reachability and potential default manager root mismatches without exposing paths.
 - stack_recent_activity combines recent Sonarr, Radarr and Cleanuparr events and marks unavailable sources and dry runs.
 - stack_library_audit lists movies with files but no matching TMDB ID on a selected Plex or Jellyfin server and counts missing metadata separately.
+- stack_diagnose_download checks qBittorrent, SABnzbd or NZBGet for a matching job and suggests a next check without changing downloads.
 
 ### Fixed
 - Queue reads and removals stop when pages are missing, repeated or inconsistent.

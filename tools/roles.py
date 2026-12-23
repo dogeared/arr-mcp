@@ -48,6 +48,7 @@ _READ_TOOLS = {
     "stack_diagnose_import",
     "stack_library_audit",
     "stack_diagnose_missing",
+    "stack_diagnose_download",
     "stack_health",
     "stack_config_check",
     "stack_trace_request",

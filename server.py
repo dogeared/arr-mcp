@@ -35,6 +35,7 @@ import tools.sabnzbd  # noqa: F401,E402
 import tools.lidarr  # noqa: F401,E402
 import tools.tautulli  # noqa: F401,E402
 import tools.nzbget  # noqa: F401,E402
+import tools.download_diagnosis  # noqa: F401,E402
 import tools.cleanuparr  # noqa: F401,E402
 import tools.recent_activity  # noqa: F401,E402
 import tools.plex  # noqa: F401,E402
