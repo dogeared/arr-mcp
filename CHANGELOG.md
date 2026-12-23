@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [6.11.0] - 2026-12-22
+
 ### Added
 - Use instance on stack_diagnose_missing and stack_diagnose_import to look up IDs on a named Sonarr or Radarr server.
 - stack_storage shows known TV and movie library sizes and free bytes for each root folder.
@@ -346,7 +348,8 @@ because empty `MCP_AUTH_TOKEN` now stops the server (see Changed).
 ### Added
 - Expanded Sonarr/Radarr/Prowlarr/Jellyseerr/Bazarr tool set.
 
-[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.10.0...HEAD
+[Unreleased]: https://github.com/dogeared/arr-mcp/compare/v6.11.0...HEAD
+[6.11.0]: https://github.com/dogeared/arr-mcp/compare/v6.10.0...v6.11.0
 [6.10.0]: https://github.com/dogeared/arr-mcp/compare/v6.9.0...v6.10.0
 [6.9.0]: https://github.com/dogeared/arr-mcp/compare/v6.8.1...v6.9.0
 [6.8.1]: https://github.com/dogeared/arr-mcp/compare/v6.8.0...v6.8.1
