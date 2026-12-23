@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 - Queue reads and removals stop when pages are missing, repeated or inconsistent.
 - Missing episode advice flags a monitored episode in an unmonitored season without assuming the override blocks downloads.
+- Search, history and Seerr list tools accept `limit` or `take` values from 1 to 1000.
 
 ## [6.10.0] - 2026-12-14
 

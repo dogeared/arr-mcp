@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import ipaddress
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 from urllib.parse import urlsplit
 
+from pydantic import Field
 from mcp.types import ToolAnnotations
 from mcp_instance import mcp
 
@@ -182,12 +183,14 @@ async def prowlarr_indexer_detail(indexer_id: int) -> dict:
 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False))
-async def prowlarr_search(query: str, limit: int = 30) -> dict:
+async def prowlarr_search(query: str, limit: Annotated[int, Field(ge=1, le=1000)] = 30) -> dict:
     """Search across all enabled indexers via Prowlarr (READ-ONLY).
 
     Returns brief release rows (title, indexer, size, seeders, protocol, guid).
     Handy for confirming an indexer actually returns results for a term.
     """
+    if not 1 <= limit <= 1000:
+        raise ValueError("Use limit from 1 to 1000")
     client = _require(config.PROWLARR, "Prowlarr")
     data = await client.get("search", params={"query": query})
     results = data if isinstance(data, list) else data.get("records", [])
